@@ -15,11 +15,13 @@ private security state).
 
 ## Rules of the road
 
-- **Delegate bulk text/code-sketch work to local models** (token economy):
-  `scripts/ollama-agent.sh "prompt"` (default qwen3-coder:30b; `-l` lists models;
-  `-m qwen3.5:27b` etc.). Good for: summarizing long logs, drafting boilerplate,
-  first-pass doc text. Always review output before using; never pipe `.env` or
-  other secrets into any model, local or not.
+- **Delegate bulk work to local models first** (token economy) via the `homelab`
+  MCP tools: `ask_model` (code → qwen3-coder:30b, text/summaries → qwen3.8:27b,
+  reasoning → gpt-oss:20b, quick → qwen3:4b), `embed`, `transcribe`, `speak`.
+  Good for: summarizing long logs, drafting boilerplate, first-pass doc text,
+  code sketches. Say when delegating; always review output before using; never
+  send `.env` or other secrets to any model. Fallback if the tools are missing:
+  `scripts/ollama-agent.sh [-m model] "prompt"` (`-l` lists models).
 - `docs/` is gitignored on purpose — local-model output may embed cleartext creds.
 - Passwordless sudo is NOT available. For privileged commands, have the user run
   `! <command>` typed into the Claude Code prompt (not a bash terminal, where
