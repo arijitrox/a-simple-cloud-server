@@ -1,0 +1,7 @@
+[Unit]
+Description=Git auto-commit of the Obsidian vault (/srv/vault)
+
+[Service]
+Type=oneshot
+User=arijit
+ExecStart=/home/arijit/cloud-infra/minio/scripts/vault-autocommit.sh

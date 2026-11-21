@@ -203,6 +203,12 @@ def server_status() -> dict:
     }
 
 
+# --- Obsidian vault (plain .md under /srv/vault, guardrails in vault_tools.py) --------
+
+import vault_tools
+vault_tools.register(mcp)
+
+
 # --- remote transport: Cloudflare Access in front, verified here too ---------------
 # Caddy also answers on the LAN, so Access at the edge is not enough on its own: every
 # HTTP request must carry a Cf-Access-Jwt-Assertion signed for this app, or it gets 403.
