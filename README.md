@@ -53,7 +53,18 @@ All stacks share an external Docker bridge network `cloud-net`. Caddy issues int
 
 ## Backups
 
-`scripts/backup.sh` uses restic to back up all named Docker volumes (excluding re-downloadable model data) to a local repo and an offsite rclone/Google Drive target. See `cloud-backup.service` + `cloud-backup.timer` for systemd scheduling.
+`scripts/backup.sh` uses restic to back up all named Docker volumes (excluding re-downloadable model data) plus the Obsidian vault (`/srv/vault`) to a local repo and an offsite rclone/Google Drive target. See `cloud-backup.service` + `cloud-backup.timer` for systemd scheduling.
+
+## Homelab MCP server
+
+`mcp/homelab_mcp.py` exposes the rack to MCP clients (Claude Code, claude.ai connectors):
+
+- **Models & speech** — `list_models`, `ask_model` (Ollama), `embed`, `transcribe` (Speaches), `speak` / `list_voices` (Kokoro), `server_status` (GPUs, containers, disks; read-only).
+- **Obsidian vault** (`mcp/vault_tools.py`) — `vault_read/list/search/query/backlinks` and `vault_write/patch/move/history/restore` over the plain `.md` files in `/srv/vault`. Every path is confined to the vault, nothing is ever deleted (removal = move to `_to_delete/`), and each write leaves a `_backup/` copy plus a git commit.
+
+Transports: stdio (`homelab_mcp.py`) for local Claude Code, or streamable HTTP (`--http --port 8765`, run by `homelab-mcp.service`) for the remote connector. The HTTP side sits behind Cloudflare Access and also verifies the Access JWT itself, failing closed — no shell, no sudo.
+
+The vault syncs to devices via Syncthing; `vault-autocommit.timer` (every 15 min, `scripts/vault-autocommit.sh`) commits any changes into a git history kept outside the synced folder, so it never reaches the phones.
 
 ## Utilities
 
