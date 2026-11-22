@@ -1,0 +1,10 @@
+15	day-one	Homelab	Day one: calculating pi on three GPUs	2026-02-05	First smoke tests on the brand-new server: proving ROCm and PyTorch could see and use the GPUs.
+16	six-stacks	Homelab	From one compose file to six stacks	2026-05-02	Splitting a monolith docker-compose into focused stacks with a Makefile and a shared network.
+17	no-open-ports	Security	A homelab with no open ports	2026-07-06	Caddy, a Cloudflare Tunnel and Access: reaching home services without opening the router.
+18	secrets-twice	Security	I cleaned up my secrets twice	2026-06-16	The April scrub that skipped rotation, and why it mattered in June.
+19	plex-jellyfin	Media	Why I retired Plex for Jellyfin	2026-10-18	One media server instead of two, and the library conventions that keep it tidy.
+20	auto-ingestor	Homelab	Shipping files from my gaming PC to S3 at home	2026-02-10	A small Python watcher that pushes new files into MinIO.
+21	voice	AI	Giving my local AI a voice	2026-07-08	Kokoro text-to-speech and faster-whisper speech-to-text for Open WebUI, and the deploy gotchas.
+22	openclaw	AI	Running an AI agent gateway on my own models	2026-06-20	OpenClaw on Ollama: setup, default model and what tripped me up.
+23	hardening	Homelab	A two-day hardening sprint	2026-07-05	Pinned images, health checks, memory limits, fewer published ports and a backup bug.
+24	going-public	Security	Preparing a private repo to go public	2026-06-12	Auditing exposure and dead files before opening the repository.

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why I retired Plex for Jellyfin — Arijit Roy</title>
+  <meta name="description" content="One media server instead of two, and the library conventions that keep it tidy." />
+  <link rel="canonical" href="https://arijitroy.com/blog/plex-jellyfin.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Media</p>
+    <h1>Why I retired Plex for Jellyfin</h1>
+    <p class="post-meta">October 18, 2026 · Arijit Roy</p>
+
+<h2>The Consolidation</h2>
+<p>I test GPUs at AMD. In April 2026, I retired Plex entirely using <code>sudo snap remove --purge plexmediaserver</code>. Jellyfin (Docker) is now the sole media server.</p>
+
+<h2>The Library Conventions</h2>
+<p>Jellyfin libraries use container paths /data/hdd_N which map to host mounts at /mnt/data_N. The layout follows a specific convention:</p>
+<ul>
+    <li><strong>Movies:</strong> Located in <code>data_1/Movies</code> and <code>data_2/plex/Movies</code>. A subfolder for "Sonia Movies" is kept separate on purpose, as it belongs to someone else’s collection.</li>
+    <li><strong>Shows:</strong> Split across <code>data_3/TV</code>, <code>data_5/TV2</code>, and <code>data_2/plex/TV</code>.</li>
+    <li><strong>Music &amp; Books:</strong> Music resides in <code>data_4/Music</code> and <code>data_2/plex/Music</code>. Audiobooks are stored under <code>data_2/plex/Audiobooks</code>.</li>
+</ul>
+
+<p>The naming convention for movies is:</p>
+<pre><code>Title (Year) [tmdbid-N]/Title (Year) - &lt;res&gt;.ext</code></pre>
+<p>TV shows use the pattern <code>Show (Year) [tvdbid-N]/Season NN/</code>, with extras and specials kept in dedicated subfolders. Anime movies previously misfiled under show folders have been moved into Movies.</p>
+
+<h2>Cleanup and Quarantine</h2>
+<p>The library contained torrent-site junk, incorrect Jellyfin matches (such as My Hero Academia being identified as Vigilantes), and personal documents mixed into TV folders.</p>
+<p>Junk files and duplicates are stored under <code>/mnt/data_N/_quarantine/</code>. Personal items, including tax and immigration docs or adult films found in the Beyblade folder, are located under <code>/mnt/data_3/_personal/</code>.</p>
+<p>Every move is logged in a TSV file containing the time, source path, and destination. This provides an audit trail for reversal.</p>
+
+<h2>Audiobooks and Edge Cases</h2>
+<p>Jellyfin treats each audio file as a separate item unless organized carefully. The library was rearranged so that one book corresponds to one folder:</p>
+<pre><code>Audiobooks/Author/Series/NN - Title/</code></pre>
+<p>This structure works for single-file books but creates noise for multi-track audiobooks, where 85 multi-file books show as thousands of chapter items. The preference is to browse these via Jellyfin’s "Folders" view rather than merging files or switching servers.</p>
+
+<p>Cover art was manually populated in each book folder using the iTunes Search API (using country=GB for specific editions). Old images are backed up before replacement.</p>
+<p>Jellyfin has no TVDB plugin and no API key configured, so library scans must be triggered from the dashboard. The system serves four users: Ansh, Arijit, Sonia, and Tanu.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/emergency-mode.html"><span>← Previous</span>My server spent 36 hours in emergency mode</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/silent-cron.html"><span>Next →</span>A month of silent cron failures</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

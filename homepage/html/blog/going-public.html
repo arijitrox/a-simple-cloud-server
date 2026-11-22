@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preparing a private repo to go public — Arijit Roy</title>
+  <meta name="description" content="Auditing exposure and dead files before opening the repository." />
+  <link rel="canonical" href="https://arijitroy.com/blog/going-public.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Security</p>
+    <h1>Preparing a private repo to go public</h1>
+    <p class="post-meta">June 12, 2026 · Arijit Roy</p>
+
+<p>You do not realise how much you have to delete before you can share. I spent the evening staring at my local repository, trying to decide what a stranger on GitHub should be allowed to see. The goal was simple: prepare this collection of scripts and configurations for public release. But "public" is a heavy word when your home server holds more than just code. It holds access keys, internal IP addresses, and the specific quirks of how I wire up my hardware. So before pushing anything, I had to audit what was actually there.</p>
+
+<p>The first step was removing things that no longer made sense. There is a file called <code>deploy_stack.sh</code> that used to handle everything in one go. It has been superseded by individual compose files for each service, so it became dead weight. Keeping it would have confused anyone trying to replicate the setup, as they might run an outdated script while looking at modern documentation. So I deleted it. Along with it went a file named <code>SERVER_LOG.md</code>. This was not just messy; it contained credential values that should never have been tracked by Git in the first place. Untracking it and removing it from history is essential, but for this snapshot of my notes, simply ensuring it stays out via <code>.gitignore</code> was part of the immediate cleanup.</p>
+
+<p>I also found a file with a name that made me wince: <code>calculatte_pi_gpu</code>. It was a misnamed copy of a CPU-based Monte Carlo script. It did not calculate Pi on GPU; it calculated it on the CPU, and it had no business being in a repository about high-performance computing stacks. I removed it alongside <code>update_stack.sh</code>, which tried to run Docker Compose commands at the root level where they were no longer valid after splitting services into subdirectories.</p>
+
+<p>The more interesting part of the work was not deleting files, but auditing exposure. If you are running a home server with multiple containers connected through Caddy and Cloudflare Tunnels, it is easy to assume that if it works locally, it is safe globally. It is not necessarily true. I went through each service ranked by potential blast radius.</p>
+
+<ul>
+    <li><strong>Portainer</strong>: This mounts the Docker socket directly. If this were publicly routable without strict access controls, anyone with a browser could gain root on my host machine. The recommendation here is clear: keep it behind Cloudflare Access or Tailscale only.</li>
+    <li><strong>Jupyter Notebook</strong>: It runs as root and has security profiles disabled for flexibility in development. However, the token was visible via standard Docker inspection commands if you knew where to look. I noted that this needs a strong token rotation and strict access layering before it can ever be considered safe on an open network.</li>
+    <li><strong>Ollama</strong>: This one is already restricted by Caddy to my local area network and Tailscale mesh, which is good practice. However, the host port was still bound to all interfaces at the Docker level. I noted that binding this specifically to a private interface or adding explicit iptables rules in the <code>DOCKER-USER</code> chain would tighten the perimeter further.</li>
+</ul>
+
+<p>A cross-cutting issue became apparent during this review: Docker often bypasses standard firewall rules like UFW when you publish ports using the <code>-p</code> flag in your Compose files. This gives a false sense of security if you rely solely on OS-level firewalls to protect services that are explicitly exposed by containers. The solution is not just "turning off" access, but being explicit about where traffic can come from—binding ports to specific internal IPs or adding deny rules at the Docker user chain level.</p>
+
+<p>I also updated <code>.gitignore</code> to ensure directories like <code>.claude/</code> and log files remain untracked. I added a <code>.env.example</code> file so that anyone cloning this repository knows what environment variables are expected without me having to commit my actual secrets. The README was updated to reflect the current state of the stack, removing references to commands that no longer exist in the Makefile.</p>
+
+<p>The result is a cleaner codebase and a clearer mental model of where my boundaries lie between convenience and security. I test GPUs at AMD by day, which means I am used to dealing with hardware limits and performance metrics. But software infrastructure has its own kind of fragility. It does not break loudly; it just leaks quietly until someone finds the gap.</p>
+
+<p>I did not fix every single issue in this pass—some require changes to how I run services rather than just editing files—but identifying them was the critical step. The takeaway is simple: if you are preparing a private project for public consumption, do not trust your memory or your local firewall rules. Audit what is actually exposed, delete what is dead code, and assume that anything reachable by an IP address is eventually going to be probed.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/six-stacks.html"><span>← Previous</span>From one compose file to six stacks</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/secrets-twice.html"><span>Next →</span>I cleaned up my secrets twice</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

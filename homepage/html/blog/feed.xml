@@ -7,6 +7,174 @@
     <language>en</language>
     <atom:link href="https://arijitroy.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>Homelab lessons I learned the hard way</title>
+      <link>https://arijitroy.com/blog/lessons-roundup.html</link>
+      <guid>https://arijitroy.com/blog/lessons-roundup.html</guid>
+      <pubDate>Sat, 21 Nov 2026 12:00:00 +0000</pubDate>
+      <description>Most of my outages were silent, not loud. Eleven lessons in one place.</description>
+    </item>
+    <item>
+      <title>A self-hosted second brain</title>
+      <link>https://arijitroy.com/blog/second-brain.html</link>
+      <guid>https://arijitroy.com/blog/second-brain.html</guid>
+      <pubDate>Thu, 19 Nov 2026 12:00:00 +0000</pubDate>
+      <description>Plain Markdown, Syncthing, git and restic. No sync subscription and no database.</description>
+    </item>
+    <item>
+      <title>My offsite backup was dead for 10 weeks</title>
+      <link>https://arijitroy.com/blog/restic-lock.html</link>
+      <guid>https://arijitroy.com/blog/restic-lock.html</guid>
+      <pubDate>Mon, 16 Nov 2026 12:00:00 +0000</pubDate>
+      <description>Local snapshots were fine, so nobody looked. A stale restic lock and what I monitor now.</description>
+    </item>
+    <item>
+      <title>I leaked my secrets to GitHub. Here is the cleanup</title>
+      <link>https://arijitroy.com/blog/secret-leak.html</link>
+      <guid>https://arijitroy.com/blog/secret-leak.html</guid>
+      <pubDate>Wed, 11 Nov 2026 12:00:00 +0000</pubDate>
+      <description>Rotate first, purge second, and live with two git histories that share no ancestor.</description>
+    </item>
+    <item>
+      <title>Giving Claude safe access to my homelab</title>
+      <link>https://arijitroy.com/blog/mcp-homelab.html</link>
+      <guid>https://arijitroy.com/blog/mcp-homelab.html</guid>
+      <pubDate>Sat, 07 Nov 2026 12:00:00 +0000</pubDate>
+      <description>An MCP server with no shell, verified identity on every call, and a default of failing closed.</description>
+    </item>
+    <item>
+      <title>One SDXL image hit 110 °C</title>
+      <link>https://arijitroy.com/blog/thermal-shutdown.html</link>
+      <guid>https://arijitroy.com/blog/thermal-shutdown.html</guid>
+      <pubDate>Tue, 03 Nov 2026 12:00:00 +0000</pubDate>
+      <description>Three consumer GPUs in one case, a kernel thermal kill, and why I still said no to a louder fan curve.</description>
+    </item>
+    <item>
+      <title>Delegating to local models to save API tokens</title>
+      <link>https://arijitroy.com/blog/local-delegation.html</link>
+      <guid>https://arijitroy.com/blog/local-delegation.html</guid>
+      <pubDate>Sat, 31 Oct 2026 12:00:00 +0000</pubDate>
+      <description>A routing table for idle GPUs, and why the expensive model should be the editor.</description>
+    </item>
+    <item>
+      <title>A month of silent cron failures</title>
+      <link>https://arijitroy.com/blog/silent-cron.html</link>
+      <guid>https://arijitroy.com/blog/silent-cron.html</guid>
+      <pubDate>Tue, 20 Oct 2026 12:00:00 +0000</pubDate>
+      <description>There is always a second timeout. Mine killed a daily agent job 35 times without a single alert.</description>
+    </item>
+    <item>
+      <title>Why I retired Plex for Jellyfin</title>
+      <link>https://arijitroy.com/blog/plex-jellyfin.html</link>
+      <guid>https://arijitroy.com/blog/plex-jellyfin.html</guid>
+      <pubDate>Sun, 18 Oct 2026 12:00:00 +0000</pubDate>
+      <description>One media server instead of two, and the library conventions that keep it tidy.</description>
+    </item>
+    <item>
+      <title>My server spent 36 hours in emergency mode</title>
+      <link>https://arijitroy.com/blog/emergency-mode.html</link>
+      <guid>https://arijitroy.com/blog/emergency-mode.html</guid>
+      <pubDate>Wed, 14 Oct 2026 12:00:00 +0000</pubDate>
+      <description>An empty ZFS cache file, a boot chain nobody noticed, and the unattended reboot that finally exposed it.</description>
+    </item>
+    <item>
+      <title>ROCm 7 on “unsupported” RDNA2</title>
+      <link>https://arijitroy.com/blog/rocm-rdna2.html</link>
+      <guid>https://arijitroy.com/blog/rocm-rdna2.html</guid>
+      <pubDate>Wed, 09 Sep 2026 12:00:00 +0000</pubDate>
+      <description>Running modern ROCm on RX 6700 XTs, and why detection is not the same as computing.</description>
+    </item>
+    <item>
+      <title>vLLM on a CPU-only EPYC</title>
+      <link>https://arijitroy.com/blog/vllm-cpu.html</link>
+      <guid>https://arijitroy.com/blog/vllm-cpu.html</guid>
+      <pubDate>Wed, 02 Sep 2026 12:00:00 +0000</pubDate>
+      <description>Learning the production serving stack without supported GPUs, plus the benchmark traps.</description>
+    </item>
+    <item>
+      <title>Why one model gets 128k context for free</title>
+      <link>https://arijitroy.com/blog/long-context.html</link>
+      <guid>https://arijitroy.com/blog/long-context.html</guid>
+      <pubDate>Wed, 26 Aug 2026 12:00:00 +0000</pubDate>
+      <description>Sliding-window attention versus dense KV cost, measured on 30 GB of consumer VRAM.</description>
+    </item>
+    <item>
+      <title>Quantising the KV cache made it 3× slower</title>
+      <link>https://arijitroy.com/blog/kv-cache.html</link>
+      <guid>https://arijitroy.com/blog/kv-cache.html</guid>
+      <pubDate>Wed, 19 Aug 2026 12:00:00 +0000</pubDate>
+      <description>Popular long-context advice, measured on RDNA2: q8_0 cost me two thirds of my throughput.</description>
+    </item>
+    <item>
+      <title>How my photos get from Flickr to this site</title>
+      <link>https://arijitroy.com/blog/photography-pipeline.html</link>
+      <guid>https://arijitroy.com/blog/photography-pipeline.html</guid>
+      <pubDate>Wed, 22 Jul 2026 12:00:00 +0000</pubDate>
+      <description>A keyless oEmbed scrape, a Pillow resize step and a static gallery with no tracking.</description>
+    </item>
+    <item>
+      <title>Giving my local AI a voice</title>
+      <link>https://arijitroy.com/blog/voice.html</link>
+      <guid>https://arijitroy.com/blog/voice.html</guid>
+      <pubDate>Wed, 08 Jul 2026 12:00:00 +0000</pubDate>
+      <description>Kokoro text-to-speech and faster-whisper speech-to-text for Open WebUI, and the deploy gotchas.</description>
+    </item>
+    <item>
+      <title>A homelab with no open ports</title>
+      <link>https://arijitroy.com/blog/no-open-ports.html</link>
+      <guid>https://arijitroy.com/blog/no-open-ports.html</guid>
+      <pubDate>Mon, 06 Jul 2026 12:00:00 +0000</pubDate>
+      <description>Caddy, a Cloudflare Tunnel and Access: reaching home services without opening the router.</description>
+    </item>
+    <item>
+      <title>A two-day hardening sprint</title>
+      <link>https://arijitroy.com/blog/hardening.html</link>
+      <guid>https://arijitroy.com/blog/hardening.html</guid>
+      <pubDate>Sun, 05 Jul 2026 12:00:00 +0000</pubDate>
+      <description>Pinned images, health checks, memory limits, fewer published ports and a backup bug.</description>
+    </item>
+    <item>
+      <title>Running an AI agent gateway on my own models</title>
+      <link>https://arijitroy.com/blog/openclaw.html</link>
+      <guid>https://arijitroy.com/blog/openclaw.html</guid>
+      <pubDate>Sat, 20 Jun 2026 12:00:00 +0000</pubDate>
+      <description>OpenClaw on Ollama: setup, default model and what tripped me up.</description>
+    </item>
+    <item>
+      <title>I cleaned up my secrets twice</title>
+      <link>https://arijitroy.com/blog/secrets-twice.html</link>
+      <guid>https://arijitroy.com/blog/secrets-twice.html</guid>
+      <pubDate>Tue, 16 Jun 2026 12:00:00 +0000</pubDate>
+      <description>The April scrub that skipped rotation, and why it mattered in June.</description>
+    </item>
+    <item>
+      <title>Preparing a private repo to go public</title>
+      <link>https://arijitroy.com/blog/going-public.html</link>
+      <guid>https://arijitroy.com/blog/going-public.html</guid>
+      <pubDate>Fri, 12 Jun 2026 12:00:00 +0000</pubDate>
+      <description>Auditing exposure and dead files before opening the repository.</description>
+    </item>
+    <item>
+      <title>From one compose file to six stacks</title>
+      <link>https://arijitroy.com/blog/six-stacks.html</link>
+      <guid>https://arijitroy.com/blog/six-stacks.html</guid>
+      <pubDate>Sat, 02 May 2026 12:00:00 +0000</pubDate>
+      <description>Splitting a monolith docker-compose into focused stacks with a Makefile and a shared network.</description>
+    </item>
+    <item>
+      <title>Shipping files from my gaming PC to S3 at home</title>
+      <link>https://arijitroy.com/blog/auto-ingestor.html</link>
+      <guid>https://arijitroy.com/blog/auto-ingestor.html</guid>
+      <pubDate>Tue, 10 Feb 2026 12:00:00 +0000</pubDate>
+      <description>A small Python watcher that pushes new files into MinIO.</description>
+    </item>
+    <item>
+      <title>Day one: calculating pi on three GPUs</title>
+      <link>https://arijitroy.com/blog/day-one.html</link>
+      <guid>https://arijitroy.com/blog/day-one.html</guid>
+      <pubDate>Thu, 05 Feb 2026 12:00:00 +0000</pubDate>
+      <description>First smoke tests on the brand-new server: proving ROCm and PyTorch could see and use the GPUs.</description>
+    </item>
+    <item>
       <title>Why I self-host my own AI</title>
       <link>https://arijitroy.com/blog/hello.html</link>
       <guid>https://arijitroy.com/blog/hello.html</guid>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog — Arijit Roy</title>
+  <meta name="description" content="Occasional notes on self-hosting, AI infrastructure and photography by Arijit Roy." />
+  <link rel="canonical" href="https://arijitroy.com/blog/" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="kicker">Writing</p>
+    <h1>Blog</h1>
+    <p class="lede">Occasional notes on self-hosting, AI infrastructure, and
+    photography. Written slowly, published rarely.</p>
+  </div>
+</div>
+
+<section style="padding-top:1rem">
+  <div class="wrap-text">
+    <ul class="post-list">
+      <li>
+        <a href="/blog/hello.html">
+          <span>
+            <span class="post-title">Why I self-host my own AI</span>
+            <p>What it takes — and what it gives back — to run your own models on your own silicon.</p>
+          </span>
+          <span class="post-date">July 4, 2026</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

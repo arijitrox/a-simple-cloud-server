@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How my photos get from Flickr to this site — Arijit Roy</title>
+  <meta name="description" content="A keyless oEmbed scrape, a Pillow resize step and a static gallery with no tracking." />
+  <link rel="canonical" href="https://arijitroy.com/blog/photography-pipeline.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Photography</p>
+    <h1>How my photos get from Flickr to this site</h1>
+    <p class="post-meta">July 22, 2026 · Arijit Roy</p>
+
+<p>The photography page on this site has no framework, no tracking and no embedded widgets. It is a handful of static files and about a page of JavaScript.</p>
+
+<p>I photograph street scenes, birds, landscapes, and flowers. These images live publicly on Flickr. But I wanted them here too. Not because Flickr is failing, but because there is something different about controlling the presentation layer of your own work. It feels less like renting a shelf in someone else’s shop and more like hanging pictures on your own wall.</p>
+
+<p>The goal was simple: keep my archive where it has always been (Flickr) but serve a curated, fast, static version here without building a full content management system. I do not need a CMS for twenty-three photos. That would be over-engineering the problem until it breaks. Instead, I built a small pipeline that respects both sides: Flickr as the source of truth, and this site as the lightweight, durable front end.</p>
+
+<h2>The Source</h2>
+
+<p>All my images live in four albums on Flickr: Street, Birds, Landscapes, and Flowers. That is where I upload them, and where the larger versions live.</p>
+
+<p>I do not move these files locally for long-term storage in any traditional sense during this process. The originals are downloaded temporarily, processed, and then ignored by version control. My <code>.gitignore</code> file is strict about this: only the processed web versions ship to the server. This keeps my repository lightweight and clean. I am not trying to build a backup system here; Flickr serves that role adequately for me.</p>
+
+<h2>The Pipeline</h2>
+
+<p>The technical chain is deliberately unglamorous. It is two scripts that run on the server itself. The web container only ever serves the finished files.</p>
+
+<ol type="1">
+    <li><strong>Scraping and Resolving:</strong> A shell script hits my public Flickr album pages. For each photo link found, it calls Flickr’s keyless oEmbed API. This is a crucial detail: I do not need to manage OAuth tokens or store secret keys just to get metadata for images that are already publicly visible. The API returns the exact URL for the 1024-pixel version of the image along with its title, and the script downloads it.</li>
+    <li><strong>Processing:</strong> A Python script uses Pillow to resize the downloads into web sizes and thumbnails, then writes a single <code>manifest.json</code> with the titles and image paths.</li>
+</ol>
+
+<p>The result is that my site’s gallery page does not talk to Flickr at view time. There are no third-party embeds loading in your browser while you browse this site. The JavaScript on the front end is vanilla; it simply reads <code>manifest.json</code>, builds the grid, and displays the images.</p>
+
+<figure class="flow"><svg viewBox="0 0 600 536" role="img" aria-label="From Flickr to this page"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="300.0" y1="78" x2="300.0" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="190" x2="300.0" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="302" x2="300.0" y2="343" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="414" x2="300.0" y2="455" marker-end="url(#fl-ar)"/><rect class="fl-box fl-box" x="110" y="10" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">Flickr albums</text><text class="fl-s" x="300.0" y="59.0" text-anchor="middle">Street · Birds · Landscapes · Flowers</text><rect class="fl-box fl-box" x="110" y="122" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="151.0" text-anchor="middle">fetch-flickr.sh</text><text class="fl-s" x="300.0" y="171.0" text-anchor="middle">keyless oEmbed, 1024 px</text><rect class="fl-box fl-box" x="110" y="234" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">build-gallery.py</text><text class="fl-s" x="300.0" y="283.0" text-anchor="middle">Pillow, thumbs, manifest.json</text><rect class="fl-box fl-box" x="110" y="346" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="375.0" text-anchor="middle">Static files</text><text class="fl-s" x="300.0" y="395.0" text-anchor="middle">tiny Apache container</text><rect class="fl-box fl-ok" x="110" y="458" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="487.0" text-anchor="middle">Your browser</text><text class="fl-s" x="300.0" y="507.0" text-anchor="middle">vanilla JS reads the manifest</text></svg><figcaption>From Flickr to this page</figcaption></figure>
+
+<h2>The Infrastructure</h2>
+
+<p>This entire operation lives behind a tiny Apache container. There is no framework wrapping things up in layers of abstraction. It is static HTML files served over HTTP. If you look under the hood, it looks remarkably like websites from before JavaScript became mandatory for basic functionality.</p>
+
+<p>I chose this approach because speed and durability matter more than dynamic features here. A static site does not crash when a backend service has a bad day. It does not require database migrations. And it is about as fast as a page can be.</p>
+
+<p>As of July 2026, there are twenty-three photos live here. That number will grow slowly as I curate new uploads from Flickr into this specific collection. Adding a photo means uploading it to Flickr and running the two scripts. I never touch the gallery HTML.</p>
+
+<h2>The Takeaway</h2>
+
+<p>I could have used a WordPress theme, or a dedicated portfolio platform, or even just linked out to Flickr directly. But building this small pipeline gave me something I value more than convenience: ownership of the presentation layer.</p>
+
+<p>My archive lives elsewhere. That is fine. But how it looks here, how fast it loads, and what data leaves my server are decisions I made myself. Static HTML remains one of the most durable formats on the internet. It will likely still render correctly in fifty years even if every JavaScript framework currently popular has been forgotten.</p>
+
+<p>For a project this small, that kind of longevity is worth more than any dynamic feature could provide. The same server that runs my AI experiments also serves these photographs, and I like that the quietest thing it does is the one most people will actually see.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/voice.html"><span>← Previous</span>Giving my local AI a voice</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/kv-cache.html"><span>Next →</span>Quantising the KV cache made it 3× slower</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

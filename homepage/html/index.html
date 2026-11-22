@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arijit Roy — Technology, Photography &amp; the Homelab</title>
-  <meta name="description" content="Arijit Roy — senior test engineer at AMD (GPU validation &amp; performance analysis), photographer, and builder of a self-hosted AI homelab in the Greater Toronto Area." />
+  <meta name="description" content="Arijit Roy — senior test engineer at AMD (GPU performance &amp; benchmark automation), photographer, and builder of a self-hosted AI homelab in the Greater Toronto Area." />
   <link rel="canonical" href="https://arijitroy.com/" />
   <meta property="og:title" content="Arijit Roy" />
   <meta property="og:description" content="Technology, photography and a self-hosted AI homelab." />
   <meta property="og:image" content="https://arijitroy.com/assets/photos/full/43409737132.jpg" />
   <meta property="og:type" content="website" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
 </head>
 <body>
 
@@ -71,12 +71,16 @@
 
 <!-- HERO -->
 <div class="hero">
-  <div class="hero-bg" style="background-image:url('/assets/photos/full/43409737132.jpg')"></div>
+  <div class="hero-bg"><picture>
+    <source type="image/avif" srcset="/assets/photos/hero/skyline-1280.avif 1280w, /assets/photos/hero/skyline-1920.avif 1920w, /assets/photos/hero/skyline-2560.avif 2560w, /assets/photos/hero/skyline-3840.avif 3840w" sizes="(orientation: portrait) 125vh, 100vw" />
+    <source type="image/webp" srcset="/assets/photos/hero/skyline-1280.webp 1280w, /assets/photos/hero/skyline-1920.webp 1920w, /assets/photos/hero/skyline-2560.webp 2560w, /assets/photos/hero/skyline-3840.webp 3840w" sizes="(orientation: portrait) 125vh, 100vw" />
+    <img src="/assets/photos/hero/skyline-1920.jpg" srcset="/assets/photos/hero/skyline-1280.jpg 1280w, /assets/photos/hero/skyline-1920.jpg 1920w, /assets/photos/hero/skyline-2560.jpg 2560w, /assets/photos/hero/skyline-3840.jpg 3840w" sizes="(orientation: portrait) 125vh, 100vw" alt="" fetchpriority="high" decoding="async" />
+  </picture></div>
   <div class="wrap">
     <p class="kicker">Greater Toronto Area, Canada</p>
     <h1>Arijit Roy</h1>
-    <p class="tagline">I validate unreleased GPUs at AMD by day. Photographer and
-    self-hosted AI infrastructure builder the rest of the time.</p>
+    <p class="tagline">I make GPU benchmarks trustworthy at AMD. The rest of the
+    time I'm out with a camera, or fixing whatever just broke on my home AI server.</p>
     <div class="btn-row">
       <a class="btn btn-solid" href="/photography.html">View photography</a>
       <a class="btn btn-ghost" href="/homelab.html">Tour the homelab</a>
@@ -87,33 +91,42 @@
 
 <!-- ABOUT -->
 <section id="about">
-  <div class="wrap split">
+  <div class="wrap">
     <div>
       <p class="kicker">About</p>
       <h2>Performance numbers by profession, light by obsession.</h2>
-      <p>I'm a <strong>Senior Test Engineer at AMD</strong> with four-plus years
-      validating unreleased GPU hardware. I lead performance testing for mainstream
-      Radeon dGPU launches across a 22-node cluster, keep the Python benchmark
-      automation honest, and drive the competitive analysis that tells the business
-      how the silicon really stacks up.</p>
-      <p>Away from the benchmarks I carry a camera. I've been shooting since 2009 —
-      street scenes, birds, landscapes, and the occasional macro — published under the
-      name <a href="https://www.flickr.com/photos/arigraphy/">Arigraphy</a> on Flickr.</p>
-      <p>I also run a small datacentre that lives in my home: an EPYC server with
-      three GPUs serving open-weight AI models, storage, media, and git — all
-      self-hosted, all open source. It's where I'm building MLOps fluency on ROCm,
-      and I'm open to conversations about <strong>MLOps and AI-infrastructure
-      roles</strong>. <a href="/homelab.html">The full story is here.</a></p>
+      <p>My day job is making sure a GPU benchmark number means what it says.
+      I'm a <strong>Senior Test Engineer at AMD</strong>, where I run and automate
+      a 20-plus-node performance lab (it was 8 machines when I took it over). It plays
+      through 50-odd games and synthetic workloads, mostly unattended. Python does
+      the heavy lifting; I read C/C++ when I have to.</p>
+      <p>My favourite part is when a number looks wrong. I once chased an odd
+      frame-generation result past the test script, the compositor, V-Sync, VRAM and
+      the driver, and ended up showing that the game's own benchmark was miscounting
+      frames. The developer shipped a fix. Another time a game patch broke our
+      Counter-Strike 2 benchmark, so I rebuilt it around a recorded pro match, and
+      that became the team's standard way of testing it.</p>
+      <p>Before AMD I spent four years fixing phones and laptops: Geek Squad, Mobile
+      Klinik, Likewize, and running a uBreakiFix store. Different hardware, same habit:
+      find out why it's actually broken.</p>
+      <p>Away from work I carry a camera. I've been shooting since 2009 (street,
+      birds, landscapes, the occasional macro) under the name
+      <a href="https://www.flickr.com/photos/arigraphy/">Arigraphy</a>.</p>
+      <p>And I run a small datacentre at home: an EPYC server with three Radeon cards
+      serving open-weight LLMs on ROCm, plus an MCP server I wrote so AI agents can
+      use it. It's my playground for where I want to go next, which is <strong>LLM
+      inference performance</strong>: benchmark suites, GPU environments and the
+      tooling around them. If that's your world too,
+      <a href="https://www.linkedin.com/in/arijitroypro/">say hi</a>.
+      <a href="/homelab.html">The homelab tour is here.</a></p>
       <ul class="fact-list">
-        <li>Senior Test Engineer, GPU validation &amp; performance analysis — AMD, 2022–present</li>
-        <li>Before that: hands-on hardware diagnostics &amp; QA — Geek Squad, Mobile Klinik, uBreakiFix, Likewize</li>
-        <li>M.Sc. Computer Science, Coventry University</li>
-        <li>Photographer since 2009 — flickr.com/photos/arigraphy</li>
-        <li>Trilingual: Bengali, Hindi, English</li>
+        <li>Senior Test Engineer, GPU performance &amp; benchmark automation, AMD (2022 to now)</li>
+        <li>Hardware diagnostics and repair, 2018 to 2022, including running a store</li>
+        <li>MSc Computer Science, Coventry University (2014). Dissertation on neural-network speech emotion recognition, long before it was cool</li>
+        <li>Photographer since 2009, at flickr.com/photos/arigraphy</li>
+        <li>Speaks Bengali, Hindi and English</li>
       </ul>
     </div>
-    <img src="/assets/photos/full/27200549837.jpg"
-         alt="Sakura — photograph by Arijit Roy" />
   </div>
 </section>
 
@@ -186,12 +199,30 @@
     </div>
     <ul class="post-list">
       <li>
-        <a href="/blog/hello.html">
+        <a href="/blog/lessons-roundup.html">
           <span>
-            <span class="post-title">Why I self-host my own AI</span>
-            <p>What it takes — and what it gives back — to run your own models on your own silicon.</p>
+            <span class="post-title">Homelab lessons I learned the hard way</span>
+            <p>Most of my outages were silent, not loud. Eleven lessons in one place.</p>
           </span>
-          <span class="post-date">July 2026</span>
+          <span class="post-date">November 2026</span>
+        </a>
+      </li>
+      <li>
+        <a href="/blog/second-brain.html">
+          <span>
+            <span class="post-title">A self-hosted second brain</span>
+            <p>Plain Markdown, Syncthing, git and restic. No sync subscription and no database.</p>
+          </span>
+          <span class="post-date">November 2026</span>
+        </a>
+      </li>
+      <li>
+        <a href="/blog/restic-lock.html">
+          <span>
+            <span class="post-title">My offsite backup was dead for 10 weeks</span>
+            <p>Local snapshots were fine, so nobody looked. A stale restic lock and what I monitor now.</p>
+          </span>
+          <span class="post-date">November 2026</span>
         </a>
       </li>
     </ul>

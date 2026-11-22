@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From one compose file to six stacks — Arijit Roy</title>
+  <meta name="description" content="Splitting a monolith docker-compose into focused stacks with a Makefile and a shared network." />
+  <link rel="canonical" href="https://arijitroy.com/blog/six-stacks.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Homelab</p>
+    <h1>From one compose file to six stacks</h1>
+    <p class="post-meta">May 2, 2026 · Arijit Roy</p>
+
+<h2>Phase 1: Repo Restructure</h2>
+
+<p>I test GPUs at AMD. Outside of that, I restructured a single <code>docker-compose.yml</code> monolith into six focused stacks to improve structural integrity and reduce coupling.</p>
+
+<ul>
+    <li><code>ai/</code>: ollama, open-webui, pipelines, searxng, redis</li>
+    <li><code>media/</code>: jellyfin</li>
+    <li><code>devops/</code>: gitea, gitea-runner, postgres</li>
+    <li><code>infra/</code>: cloudflared, portainer, minio, caddy</li>
+    <li><code>compute/</code>: jupyter-lab</li>
+    <li><code>monitoring/</code>: netdata</li>
+</ul>
+
+<p>I created a <code>Makefile</code> with targets for <code>up</code>, <code>down</code>, <code>restart</code>, <code>update</code>, and <code>ps</code>. Each stack has its own project name to prevent cross-contamination. All stacks share an explicit external bridge network named <code>cloud-net</code>.</p>
+
+<p>A security fix was applied by removing the Postgres port binding, making it internal only.</p>
+
+<pre><code>REPO_ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+ENV_FILE  := $(REPO_ROOT).env
+
+define compose
+docker compose --project-name $(1) --env-file $(ENV_FILE) -f $(REPO_ROOT)$(1)/docker-compose.yml
+endef
+
+STACKS := infra homepage media devops ai compute vllm monitoring
+
+.PHONY: up down restart update network ps logs check reload-caddy
+
+network:
+	docker network inspect cloud-net >/dev/null 2>&1 || docker network create cloud-net
+
+# devops must precede ai: open-webui's DATABASE_URL points at postgres (devops stack)
+up: network
+	$(call compose,infra)      up -d
+	$(call compose,homepage)   up -d
+	$(call compose,media)      up -d
+	$(call compose,devops)     up -d
+	$(call compose,ai)         up -d
+	$(call compose,compute)    up -d
+	$(call compose,vllm)       up -d
+	$(call compose,monitoring) up -d
+
+down:
+	$(call compose,monitoring) down
+	$(call compose,vllm)       down
+	$(call compose,compute)    down
+	$(call compose,ai)         down
+	$(call compose,devops)     down
+	$(call compose,media)      down
+	$(call compose,homepage)   down
+	$(call compose,infra)      down
+
+restart: down up
+
+# Records a pre-update image manifest (rollback reference) and prunes old layers
+update:
+	@mkdir -p $(REPO_ROOT).image-manifests</code></pre>
+
+<p>I created a <code>cloud-stack.service</code> systemd unit for auto-start on reboot. This service is not yet installed.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/auto-ingestor.html"><span>← Previous</span>Shipping files from my gaming PC to S3 at home</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/going-public.html"><span>Next →</span>Preparing a private repo to go public</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

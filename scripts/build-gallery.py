@@ -19,7 +19,7 @@ OUT = REPO / "homepage" / "html" / "assets" / "photos"
 FULL_MAX = 1024
 THUMB_W = 560
 
-ALBUM_ORDER = ["landscapes", "street", "birds", "flowers"]
+ALBUM_ORDER = ["landscapes", "street", "birds", "flowers", "architecture", "animals", "people", "more"]
 
 
 def process(src: Path, dest: Path, max_side: int, quality: int) -> tuple[int, int]:

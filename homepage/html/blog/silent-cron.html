@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A month of silent cron failures — Arijit Roy</title>
+  <meta name="description" content="There is always a second timeout. Mine killed a daily agent job 35 times without a single alert." />
+  <link rel="canonical" href="https://arijitroy.com/blog/silent-cron.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">AI</p>
+    <h1>A month of silent cron failures</h1>
+    <p class="post-meta">October 20, 2026 · Arijit Roy</p>
+
+<p>There is a specific kind of dread that settles in when you realise your automation has been lying to you for thirty days.</p>
+
+<p>I run OpenClaw, a self-hosted agent framework, on my homelab. It handles various chores around this homelab, but one job had become a source of quiet anxiety: a daily watchlist price check across 23 stock tickers. The logic seemed sound enough on paper. A cron job triggers an agent run, which uses a dense 27B parameter model with partial GPU offload and a massive 128k context window to digest search results and output prices.</p>
+
+<p>Through September and into October 2026, it failed. Over and over. And I heard nothing about it.</p>
+
+<h2>The Illusion of Stability</h2>
+
+<p>I am used to hardware failing loudly. When a GPU overheats, the kernel powers the box off and I find out soon enough. Software failure is different; it can be perfectly quiet if you are not looking at the right logs.</p>
+
+<p>The agent was configured with what I thought were generous timeouts. Having learned from previous incidents where large context windows caused inference to crawl, I had raised the LLM timeout significantly, setting it to allow for hours of processing time if necessary. My reasoning was simple: a 128k context window is heavy lifting. If prefill grows as search results pile up turn by turn, sometimes you just have to wait.</p>
+
+<p>No alert ever arrived, and I read that as success. In reality it meant silence. The job failed about 35 times over that month, and the failure notifications were never delivered.</p>
+
+<h2>The Hidden Watchdog</h2>
+
+<p>When I finally dug into the logs, the error message was blunt: <code>AbortError: agent run aborted</code>. Preceding it was a diagnostic line that looked innocuous enough at first glance: <code>[diagnostic] stuck session recovery ... action=abort_embedded_run</code>.</p>
+
+<p>This is where the technical chain breaks for many homelabbers. We tend to focus on one timeout: the provider or LLM level, which dictates how long we wait for a token stream before giving up. I had set that high. But OpenClaw has a second watchdog.</p>
+
+<ul>
+    <li>The parameter is <code>diagnostics.stuckSessionAbortMs</code>.</li>
+    <li>It enforces a hard floor of five minutes.</li>
+    <li>If any single model turn shows no progress for more than 300 seconds, the run is killed immediately.</li>
+    <li>This happens regardless of what you have set your provider timeout to be.</li>
+</ul>
+
+<p>The dense 27B model on partial offload was struggling. As context accumulated over multiple turns during a single agent session, each subsequent prefill became slower. It wasn't hanging; it was just slow enough that the five-minute "no progress" threshold triggered before the inference could complete its thought process.</p>
+
+<p>The irony is sharp here. I had given the model hours to think, but the framework only gave it five minutes per step to show me it was alive. The global nature of this watchdog means you cannot simply tune it up for one heavy job without potentially masking real hangs in lighter tasks elsewhere.</p>
+
+<figure class="flow"><svg viewBox="0 0 600 424" role="img" aria-label="Two timeouts, and the one that actually fired"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="152.5" y1="78" x2="152.5" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="447.5" y1="78" x2="447.5" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="447.5" y1="190" x2="447.5" y2="231" marker-end="url(#fl-ar)"/><text class="fl-l" x="455.5" y="214.5">fires first</text><line class="fl-a" x1="300.0" y1="302" x2="300.0" y2="343" marker-end="url(#fl-ar)"/><rect class="fl-box fl-box" x="110" y="10" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">Agent turn starts</text><text class="fl-s" x="300.0" y="59.0" text-anchor="middle">prefill grows each turn</text><rect class="fl-box fl-box" x="20" y="122" width="265" height="68" rx="9"/><text class="fl-t" x="152.5" y="151.0" text-anchor="middle">Provider timeout</text><text class="fl-s" x="152.5" y="171.0" text-anchor="middle">hours: never reached</text><rect class="fl-box fl-bad" x="315" y="122" width="265" height="68" rx="9"/><text class="fl-t" x="447.5" y="151.0" text-anchor="middle">Stuck-session watchdog</text><text class="fl-s" x="447.5" y="171.0" text-anchor="middle">5 min with no progress</text><rect class="fl-box fl-bad" x="110" y="234" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">abort_embedded_run</text><text class="fl-s" x="300.0" y="283.0" text-anchor="middle">AbortError</text><rect class="fl-box fl-bad" x="110" y="346" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="375.0" text-anchor="middle">Failure alert</text><text class="fl-s" x="300.0" y="395.0" text-anchor="middle">never delivered</text></svg><figcaption>Two timeouts, and the one that actually fired</figcaption></figure>
+
+<h2>The Fix and the Trap</h2>
+
+<p>I faced a choice: raise the watchdog threshold or change the workload. I deliberately did not touch <code>diagnostics.stuckSessionAbortMs</code>. It is a global safety net. If I raised it to accommodate my stock bot, I might miss genuine deadlocks in other agents for days.</p>
+
+<p>Instead, I swapped the model. The new job runs on <code>gemma4:26b-a4b</code>, a mixture-of-experts architecture with roughly 4B active parameters per token. It fits fully onto my GPU without partial offload overhead and is significantly faster per turn.</p>
+
+<p>I made the change on 9 October. It worked, but it highlighted another trap in the configuration stack. While debugging, I noticed that agent-level timeouts were being clamped to 120 seconds regardless of what I set there. The "real" knob for controlling inference time was actually at the provider level, not the agent level.</p>
+
+<p>This is a common pattern in layered software stacks: you configure one layer believing it controls behaviour, while another layer silently enforces stricter limits or different semantics. In my case, I had been fighting with the wrong lever entirely until I found the second watchdog and the clamped timeout interaction.</p>
+
+<h2>Silence Is Not Peace</h2>
+
+<p>The lesson here is not just about GPU VRAM utilisation or model selection. It is about trust in your observability pipeline.</p>
+
+<ul>
+    <li><strong>Audit all timeouts:</strong> There are usually two, sometimes three, layers of timeout logic interacting with each other. Provider level, agent level, and diagnostic watchdogs often have different floors and ceilings that do not align intuitively.</li>
+    <li><strong>Test your alerts:</strong> A failure alert system is only as good as its delivery mechanism. I had 35 failures in a month without seeing a single ping. If the path from "error occurred" to "you know about it" breaks, you are flying blind.</li>
+    <li><strong>Faster beats longer:</strong> Rather than extending leashes for slow models that struggle with context growth, I prefer swapping to a faster model that handles the workload comfortably within standard safety margins. It is more stable and less fragile.</li>
+</ul>
+
+<p>Now, when a slow-model job aborts, the first thing I check is per-turn latency against that five-minute line. Silence, I have learned, needs verifying before it means anything. You cannot assume a machine is working just because it has not screamed at you yet.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/plex-jellyfin.html"><span>← Previous</span>Why I retired Plex for Jellyfin</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/local-delegation.html"><span>Next →</span>Delegating to local models to save API tokens</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

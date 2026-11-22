@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A two-day hardening sprint — Arijit Roy</title>
+  <meta name="description" content="Pinned images, health checks, memory limits, fewer published ports and a backup bug." />
+  <link rel="canonical" href="https://arijitroy.com/blog/hardening.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Homelab</p>
+    <h1>A two-day hardening sprint</h1>
+    <p class="post-meta">July 5, 2026 · Arijit Roy</p>
+
+<p>The backup system hadn’t actually written data off-site since May 1. The plan was to harden the stack and verify every layer, ensuring that if something fails, it fails loudly rather than silently.</p>
+
+<h2>The Backup Bug</h2>
+<p>A silent failure existed in the off-site backup pipeline. Local snapshots were fine, but remote copies on Google Drive hadn’t happened since the repository was initialized May 1. Two issues caused this:</p>
+<ul>
+    <li><strong>Gitea Dump Truncation</strong>: A Gitea database dump piped through Docker’s standard output arrived as a 1KB file with no actual data inside. The fix required dumping to a file within the container and copying it out, aborting if the size was under 64K.</li>
+    <li><strong>Restic Flag Mismatch</strong>: The backup script used pre-0.14 flags for remote repository copies that were incompatible with restic 0.17. This meant off-site copies had never worked.</li>
+</ul>
+<p>The fix introduced a dead-man’s switch: if the backup job fails, it pings a health check URL that marks the system as down. The first run after the fix hit a rate limit from Google Drive and failed loudly, exactly as designed. A subsequent run resumed successfully, verifying 14.96 GiB of data across three snapshots on the remote.</p>
+
+<h2>Pinned Images and Health Checks</h2>
+<p>The software stack was relying heavily on mutable tags for critical services like Open WebUI and Gitea.</p>
+<ul>
+    <li><strong>Pinning Versions</strong>: Specific versions were pinned for major containers, including Open WebUI (v0.10.2), Gitea (:1, now 1.26.4), MinIO (exact RELEASE tag), Portainer (2.39.1), and Redis (8-alpine).</li>
+    <li><strong>Health Checks</strong>: Probe-verified health checks were defined for services including Postgres, Gitea, MinIO, Ollama, Open WebUI, Redis, SearXNG, Kokoro, Speaches, and Jellyfin.</li>
+    <li><strong>Memory Limits</strong>: Explicit memory limits were set: Jupyter (16g), Open WebUI/Speaches (8g), Kokoro (4g), and SearXNG/Redis (1g). Ollama was deliberately left unlimited.</li>
+</ul>
+
+<h2>Fewer Published Ports</h2>
+<p>Docker port publishes bypass UFW. Since both Caddy and Cloudflare Tunnel reach services over the internal Docker network by name, most host-published mappings served nothing.</p>
+<p>The fix was to remove unnecessary host-published ports from Open WebUI, SearXNG, Kokoro, Speaches, Pipelines, OpenClaw Gateway, Gitea (3001+2222), Jupyter, Jellyfin, MinIO console (9001), and Portainer (9443/9002).</p>
+<p>Only two ports remain exposed for raw-IP LAN clients: Ollama on port 11434 (for VS Code Continue) and MinIO S3 API on port 9000 (for auto_ingestor.py). All Caddy routes and the public tunnel path were verified live after each stack was recreated.</p>
+
+<h2>The Result</h2>
+<p>The improvement plan document has been deleted, as all items are complete and verified in git history. The system is now more resilient: backups happen off-site, services fail loudly when they break via dead-man’s switch pings, memory usage is bounded, and network exposure is reduced.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/hello.html"><span>← Previous</span>Why I self-host my own AI</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/no-open-ports.html"><span>Next →</span>A homelab with no open ports</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

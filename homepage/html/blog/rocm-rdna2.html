@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROCm 7 on “unsupported” RDNA2 — Arijit Roy</title>
+  <meta name="description" content="Running modern ROCm on RX 6700 XTs, and why detection is not the same as computing." />
+  <link rel="canonical" href="https://arijitroy.com/blog/rocm-rdna2.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Hardware</p>
+    <h1>ROCm 7 on “unsupported” RDNA2</h1>
+    <p class="post-meta">September 9, 2026 · Arijit Roy</p>
+
+<p>A support list tells you what a vendor tests and stands behind. It does not, on its own, tell you what a piece of silicon can still do.</p>
+
+<h2>The "Unsupported" Reality</h2>
+
+<p>My homelab runs on three Radeon RX 6700 XTs. For those who have spent time in the AMD documentation trenches, you know exactly what this implies: Navi 22 silicon, identified as <code>gfx1031</code>. It is RDNA2 architecture. And here is the problem: ROCm 7 has officially dropped support for the Navi 2x series. The official stance is clear. These cards are no longer on the supported list. If you only go by the documentation, you would assume these cards are done with ROCm.</p>
+
+<p>I found myself in an awkward position between my professional life and my personal one. By day, I validate GPUs at AMD. My job involves measuring exactly what silicon can do before it ships. I spend hours ensuring that a kernel runs correctly, not just that the card enumerates on the system bus. This dual perspective means I have little patience for "it works" claims based solely on successful device detection. In my line of work, if it does not compute correctly under load, it is broken. Period.</p>
+
+<p>I did not want to trust forum posts or vague GitHub issues that suggested a workaround might exist. I wanted proof. So I took the standard <code>rocm/pytorch</code> image, targeting Torch 2.10 and ROCm 7.2, and applied the environment variable override.</p>
+
+<h2>The Override Trick</h2>
+
+<p>The mechanism is deceptively simple. You set an environment variable: <code>HSA_OVERRIDE_GFX_VERSION=10.3.0</code>.</p>
+
+<dl>
+    <dt><code>HSA_OVERRIDE_GFX_VERSION=10.3.0</code></dt>
+    <dd>This tells the ROCm runtime to treat your hardware as if it were <code>gfx1030</code>. Since <code>gfx1030</code> is a supported architecture with available kernels, the system believes you have valid RDNA2 silicon that matches its internal libraries.</dd>
+</dl>
+
+<p>I ran this across all three cards. The first test was detection. All three GPUs appeared correctly in PyTorch. But as I mentioned, detection proves nothing. A card can light up and identify itself without being able to do a single useful calculation. So I moved on to real matrix multiplication kernels.</p>
+
+<p>The results were unambiguous. With the override active, Torch detected all three devices and executed actual matmul operations successfully. The errors that plague unsupported architectures did not appear. This was not just an enumeration trick; it was functional computation. Once this baseline was established, I moved to my production stack: Ollama using its ROCm image, and ComfyUI for local generation.</p>
+
+<p>Both now share all three cards. The cards have their problems, mostly thermal and written up separately, but the compute itself has been correct. For consumer parts that are off the official support list, that is a satisfying result.</p>
+
+<h2>The Fine Print</h2>
+
+<p>I must be clear about what this override does and, more importantly, what it cannot do. It fakes the architecture string to unlock pre-compiled kernels. It does not change the physical reality of the silicon.</p>
+
+<ul>
+    <li><strong>No Matrix Cores:</strong> RDNA2 lacks the dedicated matrix cores found in newer architectures (MFMA/WMMA-class instructions). You are relying on general-purpose compute units to perform tensor operations.</li>
+    <li><strong>The Bottleneck Shifts:</strong> Because FP16 matrix throughput is weak without those specific accelerators, prompt processing (prefill) becomes the significant bottleneck. Generating tokens one by one remains acceptable, but ingesting a long context takes considerably longer than it would on hardware with proper tensor acceleration.</li>
+    <li><strong>vLLM Incompatibility:</strong> vLLM is a hard no for this configuration, which gets <a href="/blog/vllm-cpu.html">its own post</a>. The requirements are stricter there, and the override does not bridge that gap.</li>
+</ul>
+
+<p>This distinction matters. If you expect datacentre-grade throughput from gaming cards via an environment variable string, you will be disappointed. But if your goal is to run open-weight LLMs locally with privacy intact, without exposing your thoughts to a black box on the public internet, this setup delivers.</p>
+
+<h2>Honest Takeaway</h2>
+
+<p>The lesson here is not just about one environment variable. It is about verification and expectation management. Verify with real kernels; never trust that "it detects" means "it works." Know precisely what an override can change (access to kernels) and cannot change (physical compute limitations).</p>
+
+<p>Old consumer cards still have useful inference life left in them, as long as you accept that you are off the supported path and do your own verifying. Unsupported means nobody is promising it works, so the testing is your job. For now, my three Navi 22 chips sit humming quietly in the corner, doing exactly what I need them to do.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/vllm-cpu.html"><span>← Previous</span>vLLM on a CPU-only EPYC</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/emergency-mode.html"><span>Next →</span>My server spent 36 hours in emergency mode</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,43 @@
+<p>There was no smoke, and certainly no fire. Just a server that had stopped humming, and a line in the previous boot's kernel log that read like an execution notice: "amdgpu: ERROR: GPU over temperature range(SW CTF) detected! System is going to shutdown due to GPU SW CTF!" The timestamp was 09:02 on 3 August 2026. It had not been a graceful halt where services drain and data flushes to disk. This was a thermal kill, hard and immediate, sending <code>SIGKILL</code> signals to containers that were mid-write.</p>
+
+<p>The culprit was the junction temperature hitting its critical limit of 110 °C. I have spent years validating silicon at AMD, measuring exactly where these chips break under stress. Seeing one do it at home is a different kind of education. The hardware involved is three Radeon RX 6700 XTs (Navi 22) sitting adjacent to each other inside a single case. There is no directed intake for them; they share the ambient air of the chassis like passengers on an overcrowded bus. Each card's power cap sits at its 138 W maximum, so there was no extra power headroom being squeezed out of them. They were simply running stock, in a box that could not breathe.</p>
+
+<h2>The Heat Soak Problem</h2>
+
+<p>To understand why a single image generation could trigger such a violent response, one must look at the idle state. When the system is quiet, all three cards sit between 63 and 70 °C at the edge while drawing only 4-5 W of power. The fans are completely stopped in zero-RPM mode to ensure silence. This creates a specific hazard: heavy jobs do not start from a cold baseline with maximum headroom. They start from a heat soak, where the thermal mass is already warm and the margin for error is thin.</p>
+
+<p>In the two minutes before the crash on 3 August, the logs were full of "Runlist is getting oversubscribed" warnings under sustained ROCm load. The third card in the stack was the most airflow-starved, with the least room to pull in cool air. When I attempted to reproduce the issue later, a single SDXL image generated via ComfyUI pushed one specific card to 110 °C during the VAE decode phase. At that moment, the fan on that card was spinning at only about 60%. It was not enough.</p>
+
+<figure class="flow"><svg viewBox="0 0 600 536" role="img" aria-label="How one image becomes a power-off"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="300.0" y1="78" x2="300.0" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="190" x2="300.0" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="302" x2="300.0" y2="343" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="414" x2="300.0" y2="455" marker-end="url(#fl-ar)"/><rect class="fl-box fl-box" x="110" y="10" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">Idle heat soak</text><text class="fl-s" x="300.0" y="59.0" text-anchor="middle">63–70 °C edge, fans stopped</text><rect class="fl-box fl-box" x="110" y="122" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="151.0" text-anchor="middle">Heavy ROCm job</text><text class="fl-s" x="300.0" y="171.0" text-anchor="middle">SDXL VAE decode</text><rect class="fl-box fl-bad" x="110" y="234" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">Junction hits 110 °C</text><text class="fl-s" x="300.0" y="283.0" text-anchor="middle">most airflow-starved card</text><rect class="fl-box fl-bad" x="110" y="346" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="375.0" text-anchor="middle">amdgpu SW CTF</text><text class="fl-s" x="300.0" y="395.0" text-anchor="middle">kernel forces power-off</text><rect class="fl-box fl-box" x="110" y="458" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="487.0" text-anchor="middle">Containers SIGKILLed</text><text class="fl-s" x="300.0" y="507.0" text-anchor="middle">unattended reboot</text></svg><figcaption>How one image becomes a power-off</figcaption></figure>
+
+<h2>The Red Herrings</h2>
+
+<p>Debugging this required separating signal from noise, a skill I use daily but one that does not come naturally when you are staring at your own homelab. The first misleading clue involved LLM performance. Under load, one card was the hottest (85 °C junction) yet spinning slowest (910 RPM). That inverted fan behaviour is real, and it made a tempting suspect for a slowdown I was chasing at the same time. It turned out to be the wrong one.</p>
+
+<ul>
+    <li>I observed a prefill drop from 1919 to 278 tok/s while running image generation tasks. This looked exactly like thermal throttling kicking in.</li>
+    <li>When I stopped ComfyUI entirely, the same model re-measured at 1965 tok/s for prefill and 47.5 tok/s for generation. The "throttling" was actually contention: ComfyUI and Ollama were sharing the same GPUs.</li>
+    <li>I also found an Ollama runner wedged at 100% CPU usage for 37 hours, with GPU utilization sitting at zero%. Every request had been queuing behind it. A container restart cleared it.</li>
+</ul>
+
+<p>The hot, slow card was a coincidence that looked like a cause. Now, when throughput collapses, I check what else is using the GPUs before I blame thermals.</p>
+
+<h2>Mitigation and Compromise</h2>
+
+<p>The solution had to address both software logic and physical constraints. I stopped ComfyUI by default in my Docker Compose stack, moving it behind an opt-in profile so that normal boots skip the image generation services entirely. This reduced baseline contention significantly.</p>
+
+<p>I implemented a boot-time "fan floor" service designed to set a minimum fan speed above zero-RPM mode. The idea was simple: prevent the heat soak from becoming critical before work begins. However, on 31 October, this service failed silently. After a GPU page fault, two cards fell back to auto fan control at roughly 1100 rpm. systemd still reported the oneshot service as "active (exited)", which looks like success, but a oneshot runs once at boot and never checks again. Within 2.5 minutes, junction temperatures hit 103-106 °C. Restarting the service manually fixed the issue.</p>
+
+<p>I wrote a full aggressive fan curve that would keep all cards below safe limits at any load. I declined to install it permanently. The server is in my home, not a datacentre corridor. Noise is a real engineering constraint here; the server has already got noticeably louder, and three cards whining at high RPM all day is a cost I am not willing to pay. Instead, I rely on the fan floor and a daily health check that flags any junction temperature of >= 95 °C as an alert.</p>
+
+<h2>Takeaway</h2>
+
+<p>This incident reinforced several lessons that are often overlooked in homelab setups using consumer hardware:</p>
+
+<ul>
+    <li>Dense chassis with consumer cards is fundamentally an airflow problem, not a driver problem. Software patches cannot fix physics.</li>
+    <li>Oneshot services do not recheck state after interruptions; they assume success if the initial command returns zero exit code.</li>
+    <li>Correlation between heat and load can mislead you into blaming thermal limits when the real issue is resource contention or process wedging.</li>
+</ul>
+
+<p>I am comfortable with my data staying local, but I must accept that "local" has a physical cost. The silicon works as designed; it simply demands respect for its environment. So I watch the junction temperatures every morning, knowing that the real fix is airflow, not fan speed.</p>

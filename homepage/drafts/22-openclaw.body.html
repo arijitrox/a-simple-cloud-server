@@ -1,0 +1,26 @@
+<p>I added OpenClaw as the gateway for my local stack recently, intending to keep everything behind Caddy and Cloudflare Tunnels without exposing ports directly. The goal was simple: use Ollama serving Qwen 3.5 27B locally via ROCm on AMD GPUs, with OpenClaw handling the orchestration.</p>
+
+<h2>The Setup</h2>
+<p>I added an <code>openclaw-gateway</code> container to the AI stack on <code>cloud-net</code>, pointing Caddy at port 18789 for external access via a dedicated subdomain. The configuration and authentication secrets are mounted from host storage directories rather than baked into images.</p>
+<p>The integration with Ollama required specific attention to network resolution. Since both containers share the same Docker network, OpenClaw could resolve <code>http://ollama:11434</code> directly as its base URL. A critical detail here is that you must not append a <code>/v1</code> suffix when pointing at Ollama’s native API endpoint.</p>
+<p>I also took the opportunity to audit the repository for security hygiene during this setup phase. This involved rotating several leaked secrets, including those for Postgres and MinIO, and removing a Gitea runner service that had been crash-looping due to missing configuration files. Removing it eliminated an unnecessary Docker socket mount.</p>
+
+<h2>The Idle Timeout Trap</h2>
+<p>The most persistent issue arose from the choice of model. I selected <code>qwen3.5:27b</code>, which is classified as a reasoning model. By default, OpenClaw enables "thinking" for these models at a medium intensity level.</p>
+<p>The problem was that this silent thinking period exceeded OpenClaw’s 120-second idle watchdog threshold. The gateway would kill the connection because it received no tokens, surfacing a confusing "no response from model" error in the UI.</p>
+
+<ul>
+<li><strong>The Symptom:</strong> Requests hanging for nearly two minutes before failing with an idle timeout error.</li>
+<li><strong>The Cause:</strong> The model’s internal reasoning channel emitting no visible tokens during the "thinking" phase.</li>
+<li><strong>The Fix:</strong> Disabling default thinking via configuration: <code>openclaw config set agents.defaults.thinkingDefault off</code>.</li>
+</ul>
+
+<p>After applying this change and restarting the container, the same model responded in under a second instead of timing out. With thinking enabled, I saw response times exceeding 98 seconds with empty output before failure. With it disabled, the latency dropped to roughly 0.8 seconds.</p>
+
+<h2>Pinning Versions and Plugins</h2>
+<p>A second subtle trap involves version management. The OpenClaw image was initially pinned to a specific beta tag (<code>2026.7.1</code>) rather than <code>:latest</code>.</p>
+<p>The reason lay in the web search functionality. I wanted to use self-hosted SearXNG instead of a paid API provider. The official plugin for this requires a specific minimum version of OpenClaw’s plugin API. At the time, <code>:latest</code> tracked an older stable line that lacked this support.</p>
+<p>Furthermore, configuring local providers is not automatic. You must explicitly set the provider in the configuration and ensure bundled plugins are allowed to discover it. Without these explicit settings, OpenClaw silently fails to find any available search backend.</p>
+
+<h2>Honest Takeaway</h2>
+<p>If you are building something similar, verify your idle timeout settings against your specific model’s behavior before blaming infrastructure. And be cautious with version pins—sometimes the "latest" tag is actually a downgrade for critical features like plugin compatibility.</p>

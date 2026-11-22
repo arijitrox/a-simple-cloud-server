@@ -1,0 +1,46 @@
+<p>There is a specific frustration in hitting your weekly usage limit on a frontier assistant while sitting next to three graphics cards that are barely warming up. I pay for Claude, and it is excellent at what it does. But when you test GPUs for a living, sending every trivial task to someone else's datacentre while your own cards idle feels wasteful. My rack has idle capacity. The logic seemed simple: let the expensive model think, and let my local hardware do the heavy lifting for bulk work.</p>
+
+<p>The setup relies on a Model Context Protocol (MCP) server that acts as a router between the frontier assistant and my Ollama instance. When I ask Claude for something that involves a lot of bulk text, it does not have to write every token itself. It can delegate specific tasks to local models running on my AMD hardware, reviews the output, and then finalises the response. It is less like outsourcing a project and more like having a very fast junior developer who needs supervision.</p>
+
+<figure class="flow"><svg viewBox="0 0 600 424" role="img" aria-label="The expensive model edits; the free ones draft"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="300.0" y1="78" x2="300.0" y2="119" marker-end="url(#fl-ar)"/><text class="fl-l" x="308.0" y="102.5">bulk work</text><line class="fl-a" x1="300.0" y1="190" x2="300.0" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="302" x2="300.0" y2="343" marker-end="url(#fl-ar)"/><text class="fl-l" x="308.0" y="326.5">draft back</text><rect class="fl-box fl-box" x="110" y="10" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">Claude</text><text class="fl-s" x="300.0" y="59.0" text-anchor="middle">orchestrates</text><rect class="fl-box fl-box" x="110" y="122" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="151.0" text-anchor="middle">MCP ask_model</text><text class="fl-s" x="300.0" y="171.0" text-anchor="middle">on my server</text><rect class="fl-box fl-box" x="110" y="234" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">Local model drafts</text><text class="fl-s" x="300.0" y="283.0" text-anchor="middle">qwen3-coder · qwen3.8 · gpt-oss</text><rect class="fl-box fl-ok" x="110" y="346" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="375.0" text-anchor="middle">Claude reviews</text><text class="fl-s" x="300.0" y="395.0" text-anchor="middle">catches hallucinations</text></svg><figcaption>The expensive model edits; the free ones draft</figcaption></figure>
+
+<h2>The Routing Table</h2>
+
+<p>Determining which model handles which task was the most critical part of this experiment. I did not want to load every available model into memory at once, as that is impossible with my VRAM constraints. Instead, I built a routing table based on capability and speed.</p>
+
+<ul>
+    <li><strong>Code Drafts:</strong> These go to <code>qwen3-coder:30b</code>. It is a Mixture of Experts (MoE) model that fits comfortably in my VRAM. It generates code quickly, which suits the iterative nature of coding tasks.</li>
+    <li><strong>General Text and Summaries:</strong> Handled by <code>qwen3.8:27b</code>. This is a dense model, so it is slower than its MoE counterpart, but sufficient for prose where speed is less critical than nuance.</li>
+    <li><strong>Reasoning Drafts:</strong> Sent to <code>gpt-oss:20b</code>. I use this when the task requires a bit more logical structuring before it goes back to Claude for final polish.</li>
+    <li><strong>Second Opinion:</strong> If the output from the primary model looks suspicious, or if I want cross-validation, I route it through <code>gemma4:26b-a4b</code>. It is a different architecture and often spots errors that the first model missed.</li>
+    <li><strong>Vision:</strong> Any task involving images goes to <code>qwen3-vl:8b</code>.</li>
+    <li><strong>Trivial Classification:</strong> Simple tasks like tagging or basic categorisation are handled by <code>qwen3:4b</code>. It is fast and cheap in terms of compute, making it ideal for high-volume, low-complexity work.</li>
+    <li><strong>Embeddings:</strong> Vector search relies on <code>bge-m3</code>.</li>
+    <li><strong>Speech:</strong> Transcription uses <code>faster-whisper</code>, while text-to-speech is handled by <code>Kokoro</code>.</li>
+</ul>
+
+<p>One model remains strictly outside this automated pipeline. I have a decensored creative fine-tune on my server, but it does not participate in the MCP routing. Its output is deliberately unfiltered, which is fine when I am in the loop and not fine in an automated pipeline.</p>
+
+<h2>The Hardware Reality Check</h2>
+
+<p>I am running three Radeon RX 6700 XTs, giving me roughly 30 GB of VRAM to work with. This is consumer hardware, not a datacentre H100 cluster. The sweet spot for my setup has been Q4 quantised MoE models under approximately 22 GB. These load quickly and run efficiently.</p>
+
+<p>Dense models are another matter entirely. A 27B dense model runs at anywhere from three to twelve tokens per second on this hardware. It works, but it is slow enough that you must keep your prompts concise and expect shorter outputs. If I need more capacity than my VRAM can hold, the fallback is <code>gpt-oss:120b</code>. This model spills about 40 GB into system RAM. It functions as a last resort; it works, but the latency makes interactive use painful.</p>
+
+<p>The biggest operational challenge is that my VRAM fits only one large model at a time. One big model takes about 90% of the VRAM, so there is no room for a second. Switching between a coding model and a vision model means waiting for the previous model to unload and the new one to load into memory. This stall is real, and it forces me to batch similar tasks together rather than jumping between modalities constantly.</p>
+
+<h2>The Role of the Frontier Model</h2>
+
+<p>This setup does not replace Claude; it augments it. There are clear boundaries for what stays with the frontier assistant:</p>
+
+<ul>
+    <li><strong>Orchestration:</strong> Deciding which task to delegate and in what order.</li>
+    <li><strong>Security Judgement:</strong> Anything with a security consequence gets judged by the stronger model, not by a draft.</li>
+    <li><strong>Final Review:</strong> The local model drafts; Claude edits. This is the most important distinction. Local models hallucinate findings with alarming regularity. They are workers, not deciders. If a local model claims to have found a bug that does not exist, it will say so confidently. I need the frontier model to catch those errors.</li>
+    <li><strong>Precise Edits:</strong> Small, surgical changes in large codebases where context precision is paramount.</li>
+    <li><strong>Secrets:</strong> Anything touching API keys, passwords, or sensitive data never leaves my local environment. It is not sent to any model, frontier or local. No exceptions.</li>
+</ul>
+
+<p>The lesson here is about routing by task rather than relying on a single large brain for everything. The expensive model becomes an editor-in-chief, reviewing work produced by faster, cheaper drafters. It requires discipline to review every output from the local models because they will make mistakes that feel plausible.</p>
+
+<p>This very post's first draft was written by <code>qwen3.8:27b</code> from a list of facts. Claude then reviewed it against those facts, and among other things cut an ending in which the local model claimed I had already edited it. It is an imperfect workflow, with stalls during model switches and occasional hallucinations to catch. But it keeps my API usage low and lets me use hardware that would otherwise sit idle in the corner of my house.</p>

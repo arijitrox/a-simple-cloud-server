@@ -1,0 +1,68 @@
+<p>There is a particular kind of frustration that comes with holding silicon in your hands and knowing, precisely, why it cannot do what you want it to do.</p>
+
+<p>In August 2026, I decided to add vLLM to my home lab. The motivation was not performance; it was pedagogy. By day I validate GPUs. But in production, models are rarely served by a single simple process. It is handled by specialized serving engines like vLLM, which manage memory pools and continuous batching to keep GPUs saturated. That serving layer is exactly the part of the MLOps stack I wanted hands-on time with.</p>
+
+<p>The result was an exercise in constraint satisfaction. My main server remains the AMD EPYC 7742, a Zen 2 chip with sixty-four cores. It has plenty of cores and memory, but it predates some of the instruction sets newer software prefers. I spun up vLLM using the <code>vllm-openai-cpu</code> image, version 0.27.1, configured for CPU-only execution.</p>
+
+<h2>The GPU Paradox</h2>
+
+<p>You might ask why I did not simply use my three Radeon RX 6700 XTs. The answer is an architecture mismatch.</p>
+
+<p>vLLM’s ROCm support is tightly coupled to specific GPU families. It targets CDNA architectures (gfx90a, gfx942, gfx950) and RDNA3 or newer generations (gfx1100/1101 for RDNA3, gfx1200/1201 for RDNA4). My RX 6700 XTs are RDNA2, identified as <code>gfx1031</code>. This identifier appears on no supported list. One could attempt to force the issue using HSA overrides to fake the architecture string, but this is a cosmetic fix that does not change physical reality.</p>
+
+<p>The fundamental problem is hardware capability. RDNA2 lacks the specific matrix instructions required for efficient acceleration in these kernels. Even if one were able to compile custom kernels to bridge this gap, three other practical barriers remain:</p>
+
+<ul>
+<li><strong>No CPU KV spill</strong>: Ollama lets a model that does not quite fit spill part of itself into system RAM. vLLM on GPU expects the KV cache to live in VRAM, so the very long contexts I run today would simply not fit on 30 GB.</li>
+<li><strong>Tensor Parallelism Constraints</strong>: My primary local models have four KV heads. Tensor parallelism splits attention heads across GPUs, so the TP degree has to divide the head count evenly: 2 or 4, never 3. With three cards, one would sit idle.</li>
+<li><strong>Format Mismatch</strong>: My local library is GGUF, the llama.cpp format that Ollama uses. vLLM's natural format is Hugging Face safetensors, so I would be maintaining a second copy of every model.</li>
+</ul>
+
+<p>The cheapest supported GPU entry point would be a used RX 7900 XTX (RDNA3). That is a significant financial jump from consumer mid-range cards for what was intended as an educational project. So, CPU it had to be.</p>
+
+<h2>Zen 2 Limitations</h2>
+
+<p>Running vLLM on Zen 2 hardware reveals the age of that silicon immediately. The chip supports AVX2 but lacks AVX-512 instructions. When I first started the container, the logs were populated with warnings: <code>"Failed to create oneDNN linear, fallback to torch linear"</code>. This is expected behavior; without AVX-512, the optimized OneDNN kernels cannot be created, so vLLM falls back to standard PyTorch operations. It works, but it is slower.</p>
+
+<p>I also had to explicitly set <code>--dtype bfloat16</code>. On CPU-only torch builds, fp16 can exhibit instability or lack proper support for certain operations in this context, whereas bf16 maps more cleanly to the available instructions and memory layout. The engine initialization takes approximately 110 seconds. Not quick, but tolerable for a learning stack.</p>
+
+<h2>Benchmarking Hygiene</h2>
+
+<p>Once running, I tested with Qwen3-0.6B in bf16 precision. The initial results were underwhelming: 6.1 tokens per second for the very first request. That is cold-start cost. I did not dig into exactly where the time goes.</p>
+
+<p>Warm, the same single request ran at 45.8 tokens per second. However, I hit a subtle trap during throughput testing. When running with batch size N=16 using identical prompts, vLLM’s prefix caching feature kicked in aggressively. This inflated the measured throughput by roughly 8% because much of the computation for subsequent requests was cached from the first one.</p>
+
+<p>To get accurate numbers, I switched to distinct prompts that shared no common prefixes. The results then settled at a more honest figure:</p>
+
+<ul>
+<li><strong>N=1 (Single Request)</strong>: 45.1 tokens per second aggregate throughput.</li>
+<li><strong>N=16 (Batched Requests)</strong>: 129.9 tokens per second aggregate throughput.</li>
+</ul>
+
+<p>This represents a roughly 2.9x improvement over single-stream inference. This is the core value proposition of vLLM: continuous batching allows multiple concurrent sequences to share compute resources efficiently, keeping more of the CPU cores busy per step. Seeing it work on a 2019-era server chip is satisfying.</p>
+
+<h2>Operational Friction</h2>
+
+<p>A final note on deployment: the default configuration does not publish any host ports. Attempting to connect via <code>localhost</code> from the Docker host fails, because the service is only reachable on the Docker network.</p>
+
+<p>To access it externally (or even locally for testing), one must either:</p>
+<ol>
+<li>Access it via another container on the same user-defined bridge network, using the vLLM container’s hostname or IP address directly.
+</li>
+<li>Route through a reverse proxy (like Caddy) that is attached to the internal Docker network.</li>
+</ol>
+
+<p>This isolation is good for security but adds a layer of indirection when you are trying to quickly test an endpoint with <code>curl</code>.</p>
+
+<h2>The Takeaway</h2>
+
+<p>I did not build this stack because it was fast. I built it because understanding the serving layer is essential for anyone working in MLOps, regardless of whether they have a rack full of H100s or a single EPYC server at home.</p>
+
+<p>The three lessons from this exercise are straightforward:</p>
+<ol>
+<li><strong>Read the support matrix</strong>. Do not assume that if it is an AMD GPU, vLLM will run on it. The exact architecture, here <code>gfx1031</code>, decides whether kernels exist at all.</li>
+<li><strong>You do not need a GPU to learn serving</strong>. The logic of batching, memory management, and request scheduling is identical whether the compute happens in silicon or on CPU cores. A slower machine teaches you about bottlenecks more clearly than a fast one that hides them.</li>
+<li><strong>Benchmark hygiene matters</strong>. Prefix caching can distort your perception of raw throughput if you are not careful with prompt selection. Always test with diverse inputs to measure true inference cost, not cache hit rates.</li>
+</ol>
+
+<p>The GPUs still do the real serving through Ollama. But I now know how vLLM behaves when it has to make do with what it is given, and that knowledge carries over to the hardware it was built for.</p>

@@ -16,3 +16,15 @@ FAILURES.log
 # copies live in homepage/html/assets/photos/ and ARE committed)
 homepage/site-assets/
 __pycache__/
+
+# blog drafting scratch (keep bodies, meta.json, scripts, *.bak bases used by publish.sh)
+homepage/drafts/pre/src/
+homepage/drafts/pre/*.log
+homepage/drafts/site/
+homepage/drafts/pending/
+homepage/drafts/*.log
+homepage/drafts/facts.txt
+homepage/drafts/index-items.html
+homepage/drafts/feed-items.xml
+homepage/drafts/index-home.html.bak
+homepage/drafts/site.css.bak

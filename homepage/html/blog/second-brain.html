@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A self-hosted second brain — Arijit Roy</title>
+  <meta name="description" content="Plain Markdown, Syncthing, git and restic. No sync subscription and no database." />
+  <link rel="canonical" href="https://arijitroy.com/blog/second-brain.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Homelab</p>
+    <h1>A self-hosted second brain</h1>
+    <p class="post-meta">November 19, 2026 · Arijit Roy</p>
+
+<p>My notes live in Obsidian, spread across a PC, a phone and a tablet, and until this month they were held together by Obsidian Sync. It worked. But I already run a server that is on all day, and paying someone else to move Markdown files between my own devices started to feel unnecessary.</p>
+
+<p>I wanted a self-hosted solution, but not in the way that usually breaks things. I did not want to install another database engine or wrap my life’s thoughts in an encrypted blob that only one specific app could read. My constraints were strict: plain Markdown files on disk, no hidden databases, nothing ever deleted by tools without explicit human intent, and minimal additions to a server already running heavy AI workloads.</p>
+
+<h2>The Hub</h2>
+
+<p>The heart of the system is simply a directory on my EPYC 7742 server. It acts as the hub for all other devices: my main PC, phone, and tablet. The synchronisation engine is Syncthing, installed via native packages rather than containers to keep overhead low. I bound the GUI exclusively to localhost so that it remains invisible from the network unless I deliberately tunnel to it.</p>
+
+<p>The sync mode is set to send-receive across all peers. This ensures no single device acts as a master, reducing the risk of accidental data loss if one machine goes offline during an edit cycle. To add a safety net against immediate regret, I enabled staggered versioning with a thirty-day retention window. If I accidentally overwrite a file on my phone at 10:00 AM and notice it by 10:05 AM, the previous state is still there in the <code>.versions</code> folder waiting to be restored.</p>
+
+<figure class="flow"><svg viewBox="0 0 600 404" role="img" aria-label="Three layers, three different failures covered"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="300.0" y1="58" x2="300.0" y2="99" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="170" x2="300.0" y2="211" marker-end="url(#fl-ar)"/><line class="fl-a" x1="152.5" y1="282" x2="152.5" y2="323" marker-end="url(#fl-ar)"/><line class="fl-a" x1="447.5" y1="282" x2="447.5" y2="323" marker-end="url(#fl-ar)"/><rect class="fl-box fl-box" x="110" y="10" width="380" height="48" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">PC · phone · tablet</text><rect class="fl-box fl-box" x="110" y="102" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="131.0" text-anchor="middle">Syncthing</text><text class="fl-s" x="300.0" y="151.0" text-anchor="middle">30-day staggered versions</text><rect class="fl-box fl-ok" x="110" y="214" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="243.0" text-anchor="middle">Server hub</text><text class="fl-s" x="300.0" y="263.0" text-anchor="middle">plain Markdown</text><rect class="fl-box fl-box" x="20" y="326" width="265" height="68" rx="9"/><text class="fl-t" x="152.5" y="355.0" text-anchor="middle">git every 15 min</text><text class="fl-s" x="152.5" y="375.0" text-anchor="middle">GIT_DIR outside</text><rect class="fl-box fl-box" x="315" y="326" width="265" height="68" rx="9"/><text class="fl-t" x="447.5" y="355.0" text-anchor="middle">restic nightly</text><text class="fl-s" x="447.5" y="375.0" text-anchor="middle">offsite</text></svg><figcaption>Three layers, three different failures covered</figcaption></figure>
+
+<h2>The Git Layer</h2>
+
+<p>Syncthing handles real-time propagation, but it does not provide a meaningful history of changes. For that, I added a second layer using Git. A systemd timer triggers a commit every fifteen minutes. This frequency is frequent enough to catch most edits without creating excessive churn in the repository.</p>
+
+<pre><code>export GIT_DIR=/srv/vault/history.git
+export GIT_WORK_TREE="/srv/vault/Arijits Notes"
+git add -A &amp;&amp; git commit -q -m "auto: $(date -Is)"</code></pre>
+<p>That is the whole idea: the commit runs from a timer, and git is told where the repository and the working tree live, rather than finding a <code>.git</code> folder.</p>
+
+<p>A critical detail here is the separation of concerns. The Git directory (<code>GIT_DIR</code>) lives outside the synced folder, while the working tree (<code>GIT_WORK_TREE</code>) points to the actual vault location. If I had placed the <code>.git</code> folder inside the sync target, Syncthing would have tried to synchronise thousands of small index files across all devices, causing constant conflicts and bloating storage on my phone. By keeping them separate, the phones only see clean Markdown files.</p>
+
+<h2>The Backup Reality</h2>
+
+<p>This vault is also included in my nightly restic backup cycle. Setting this up was unexpectedly valuable because it exposed a flaw I had not noticed: my offsite backups for other services had been silently failing for ten weeks. I only found it because I was checking that the new folder had actually reached the offsite copy. That story is <a href="/blog/restic-lock.html">its own post</a>.</p>
+
+<h2>AI Access and Guardrails</h2>
+
+<p>The most interesting part is letting an AI assistant read and edit these notes through Model Context Protocol (MCP) tools on my homelab's MCP server. I wrote them myself so the guardrails could live in code.</p>
+
+<ul>
+    <li><strong>No Delete Tool:</strong> The MCP server simply does not expose a function to delete files. If the model wants to remove information, it must edit the text or move it to an archive folder via rename operations that are reversible by humans.</li>
+    <li><strong>Private Folder Exclusion:</strong> There is a designated directory for sensitive personal data. The tooling refuses access to this path outright. It is also excluded from the git history. It still syncs to the server and is covered by the restic backup, which is encrypted.</li>
+    <li><strong>Write Safety:</strong> Every write operation triggered by an AI agent creates a timestamped backup copy of the original file before modification. It also generates a distinct Git commit with a message prefix identifying it as machine-generated, making it easy to audit or revert if the model hallucinates badly.</li>
+</ul>
+
+<p>The search functionality remains deliberately simple: plain Python string matching and regular expressions over Markdown files. No vector database, no index to keep in sync. For a personal vault, scanning the files is fast enough, and it keeps to the plain-files rule.</p>
+
+<h2>A Small Gotcha</h2>
+
+<p>If you replicate this setup on mobile devices, be aware of one quirk. Adding the phone on the server is not enough. The phone only connects once you also add the server's device ID in the Syncthing app on the phone itself. Once both sides know each other, it just works.</p>
+
+<h2>The Takeaway</h2>
+
+<p>This architecture relies on three distinct layers covering different failure modes: Syncthing versioning protects against immediate accidental overwrites; Git provides a granular history of changes and allows for diff-based recovery; restic ensures that if the server disk fails or I make a catastrophic manual error, an offsite snapshot exists.</p>
+
+<p>The broader lesson is not about technology, but about trust. Plain files outlive apps. When you store your thoughts in formats readable by any text editor on earth, you are never locked into a vendor’s roadmap or pricing model. And when giving AI access to personal data, guardrails belong in the code that enforces permissions, not in prompts hoping for compliance.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/restic-lock.html"><span>← Previous</span>My offsite backup was dead for 10 weeks</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/lessons-roundup.html"><span>Next →</span>Homelab lessons I learned the hard way</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

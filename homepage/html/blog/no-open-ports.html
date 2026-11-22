@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A homelab with no open ports — Arijit Roy</title>
+  <meta name="description" content="Caddy, a Cloudflare Tunnel and Access: reaching home services without opening the router." />
+  <link rel="canonical" href="https://arijitroy.com/blog/no-open-ports.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Security</p>
+    <h1>A homelab with no open ports</h1>
+    <p class="post-meta">July 6, 2026 · Arijit Roy</p>
+
+<h2>The Problem with Open Ports</h2>
+
+<p>I test GPUs at AMD by day. The industry pushes the narrative that AI is a utility you simply subscribe to, but I found myself increasingly uncomfortable with my thoughts and data traversing public networks to reach a black box. So I built my own.</p>
+
+<h2>Caddy: The Quiet Gatekeeper</h2>
+
+<p>For a long time, Apache was handling the web traffic. It served only a default page. In late April 2026, I decided to remove it entirely. There is no nostalgia for unused software; if it does not earn its place, it goes.</p>
+
+<p>In its stead arrived Caddy, specifically the <code>caddy:2-alpine</code> image added to my infrastructure stack. The choice was driven by simplicity and one specific feature that changed how I think about security: automatic internal TLS certificates for all subdomains. No manual key management. No certificate renewal scripts failing at 3 AM. Caddy handles it silently in the background, issuing certs as needed.</p>
+
+<p>This allowed me to configure a Cloudflare Tunnel with public hostnames mapped directly to my local services. The mapping is straightforward:</p>
+
+<p>Chat, git, media, object storage, container management and search each got their own subdomain, all routed through the tunnel to Caddy by container name.</p>
+
+<p>The beauty of this setup is the separation of concerns. My router sees no inbound traffic from these services. The tunnel originates from inside my network and pushes data out to Cloudflare’s edge. From the outside world, it looks like I am serving content from a standard CDN.</p>
+
+<h2>Access Control: Beyond Public DNS</h2>
+
+<p>Making services reachable is only half the battle; ensuring that only you can reach them is the other. For sensitive tools like Portainer or MinIO, I did not leave them wide open to the internet. Instead, they sit behind Cloudflare Access self-hosted apps.</p>
+
+<p>This creates a layer of authentication before any request even reaches Caddy. When an unauthenticated user tries to open one of my admin tools, they are redirected to a login page hosted by Cloudflare. Only after successful verification does the tunnel allow the traffic through. It is not perfect security, but it removes the need for complex firewall rules on my router and adds a significant friction point against automated scanning.</p>
+
+<p>I learned some painful lessons during this phase. Deleting a published app route in Cloudflare silently deletes its CNAME record from DNS. I discovered this when cleaning up old routes; suddenly, services were unreachable because the DNS entries had vanished without warning. Re-adding them required care with protocols—using HTTPS for internal redirects where HTTP was expected caused 502 errors that took time to diagnose.</p>
+
+<h2>The Takeaway</h2>
+
+<p>A homelab does not need to be a fortress, but it should not be an open door. By leveraging Caddy’s automatic TLS and Cloudflare Tunnel’s outbound-only connection model, I have achieved remote access with zero exposed ports on my perimeter network.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/hardening.html"><span>← Previous</span>A two-day hardening sprint</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/voice.html"><span>Next →</span>Giving my local AI a voice</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

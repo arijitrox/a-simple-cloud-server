@@ -1,0 +1,23 @@
+
+    There is a certain irony in my situation. By day I test GPUs for a living —
+    validating unreleased silicon at AMD and measuring exactly what it can do. By
+    night I am the one wrestling with that silicon in the corner of my house. The industry pushes the narrative that AI
+    is a utility you simply subscribe to, but I found myself increasingly uncomfortable
+    with my thoughts and data traversing public networks to reach a black box. So I
+    built my own.
+
+    The heart of the operation is a single AMD EPYC 7742 server — 64 cores and
+    94&nbsp;GB of RAM. It was never intended for a home environment, but it sits here
+    humming quietly, handling the heavy lifting. The real challenge lies in the
+    graphics cards: three Radeon RX 6700 XTs, roughly 30&nbsp;GB of VRAM between them.
+    These are consumer cards, not enterprise hardware, and getting them to serve
+    models together takes a bit of elbow grease with ROCm. There is a specific kind
+    of satisfaction in making gaming GPUs do datacentre work, even when it means
+    spending more time debugging drivers than writing prompts.
+
+    The software stack is built for stability and isolation. Open-weight LLMs are
+    served by Ollama, with Open WebUI as the chat front-end. Everything lives in
+    Docker Compose stacks, so when something breaks I can spin it back up without
+    losing state. To reach any of it from the internet without opening ports on my
+    router, everything sits behind Caddy and a Cloudflare Tunnel; when I need remote
+    access myself, Tailscale gives me a private mesh instead of an exposed service.

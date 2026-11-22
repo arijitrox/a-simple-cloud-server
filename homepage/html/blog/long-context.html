@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why one model gets 128k context for free — Arijit Roy</title>
+  <meta name="description" content="Sliding-window attention versus dense KV cost, measured on 30 GB of consumer VRAM." />
+  <link rel="canonical" href="https://arijitroy.com/blog/long-context.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">AI</p>
+    <h1>Why one model gets 128k context for free</h1>
+    <p class="post-meta">August 26, 2026 · Arijit Roy</p>
+
+<p>I have a comment in my <code>docker-compose.yml</code> that has been lying to me for weeks. It simply says "128k fits fully". For one of my models, it is true. For the other, it is dangerously close to false. I almost misdiagnosed slow generation speeds as thermal throttling before I realised the truth was far more mundane: memory residency.</p>
+
+<p>The premise behind this confusion stems from a simple assumption that context length is an abstract feature you toggle in settings. It is not. Context length is a physical quantity measured in gigabytes of VRAM. When we talk about "128k context", we are talking about the size of the Key-Value (KV) cache required to process 131,072 tokens without dropping older information from active memory. If that cache does not fit on your GPU, it spills into system RAM. And while my EPYC server has plenty of RAM, moving data between VRAM and DDR4 is a significant bottleneck.</p>
+
+<h2>The Architecture Matters More Than the Label</h2>
+
+<p>I run two distinct types of models in this homelab: <code>gemma4:26b-a4b</code> and Qwen 27B-class dense models. Both are served by Ollama on my three Radeon RX 6700 XTs, which give me roughly 30 GB of total VRAM. On paper, both can handle long contexts. In practice, they behave like completely different machines.</p>
+
+<p>The Gemma model uses a 1,024-token sliding window for attention on most of its layers. Those layers only ever need to keep keys and values for the most recent 1,024 tokens, however long the conversation gets. (It is also a mixture-of-experts model, which makes it fast, but that is about the weights, not the cache.) The result is that its KV cache grows very slowly. I measured this directly: the entire 128k context window consumes approximately 2.9 GB of VRAM. That is remarkably small. It fits entirely on my GPUs with room to spare for the model weights themselves. Even at 256k, it still fits, though it measured slower than 128k, making 128k the practical sweet spot.</p>
+
+<p>The Qwen models are dense transformers of a similar parameter count (around 27B). They do not have that sliding window advantage. Every token processed requires storing key and value vectors for every layer in full precision or quantised form. I measured their KV cache requirement at approximately 64 KiB per token when using f16 storage.</p>
+
+<h2>The Math of Spill</h2>
+
+<p>This difference in architecture leads to starkly different memory footprints. For the Qwen models, here is what that looks like:</p>
+
+<ul>
+    <li><strong>64k context:</strong> approximately 22 GB total (weights plus cache). This is where I run the model that needs it.</li>
+    <li><strong>128k context:</strong> approximately 27 GB total. It fits on paper, with no headroom.</li>
+    <li><strong>256k context:</strong> Approximately 34 GB, which exceeds my available VRAM.</li>
+</ul>
+
+<p>Ollama reports that it has about 9.5 GiB of usable memory per GPU in its theoretical allocation view, but when I load these models, the actual allocated space is closer to ~22 GiB across the stack. At a 128k context window, <code>qwen3.5:27b</code> is 89.2% resident on the GPUs and <code>qwen3.8:27b</code> is 84.7%. The rest spills into system RAM.</p>
+
+<p>This is where it gets interesting. My EPYC server has 256 GB of 8-channel DDR4-3200 ECC RAM. This makes CPU spill survivable, but not fast. When the KV cache exceeds GPU capacity, Ollama offloads layers to the host memory. The bandwidth gap between the cards' GDDR6 and system DDR4, plus the trip across PCIe, is substantial.</p>
+
+<p>I saw this clearly when testing <code>qwen3.8:27b</code>. At a 96k context window, generation speed was acceptable at roughly 11.6 tokens per second. However, when I pushed it to 256k, the model dropped to only ~60% GPU residency. The performance collapsed to 3.4 tokens per second. That is not just slower; that is a different experience entirely.</p>
+
+<h2>Misdiagnosis and Measurement</h2>
+
+<p>I nearly went down the wrong debugging path because I trusted a static comment instead of inspecting the live state. My compose file said "128k fits fully". For Gemma, it did. For Qwen, it technically loaded without error, but the performance degradation masked itself as a generic slowness that felt like thermal throttling or driver instability.</p>
+
+<p>The lesson here is to stop trusting comments and start measuring residency. Ollama provides an <code>/api/ps</code> endpoint that reports memory usage per model instance. Look at <code>size_vram</code> divided by <code>size</code>. If that is well below 100%, part of the model is living in system RAM, and your effective context window is limited not by what the software declares it can handle, but by where that data physically resides during inference.</p>
+
+<p>In my setup, "128k" means two different things. For Gemma, it is a comfortable headroom where everything stays on GPU and speeds remain high. For Qwen, 128k is the edge of efficiency; go beyond that and you pay for every token in latency due to memory bandwidth constraints.</p>
+
+<p>If you are building similar homelabs with consumer-grade VRAM pools (30-40 GB range), do not just look at the maximum context length advertised by the model card. Calculate your KV cache size based on architecture type and precision, then check where that data lives during actual inference. Architecture matters more than raw VRAM when it comes to long-context performance. And always measure residency; comments lie.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/kv-cache.html"><span>← Previous</span>Quantising the KV cache made it 3× slower</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/vllm-cpu.html"><span>Next →</span>vLLM on a CPU-only EPYC</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

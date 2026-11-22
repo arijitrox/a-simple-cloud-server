@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantising the KV cache made it 3× slower — Arijit Roy</title>
+  <meta name="description" content="Popular long-context advice, measured on RDNA2: q8_0 cost me two thirds of my throughput." />
+  <link rel="canonical" href="https://arijitroy.com/blog/kv-cache.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Storage</span>
+              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">AI</p>
+    <h1>Quantising the KV cache made it 3× slower</h1>
+    <p class="post-meta">August 19, 2026 · Arijit Roy</p>
+
+<p>I spent a while chasing a ghost in my homelab, convinced that I had found a free performance boost for long-context inference. The internet was loud about this trick: quantise your Key-Value cache to 8-bit integers and watch your memory usage drop by half. It sounded like exactly what I needed. My setup is not ideal for heavy AI workloads; it is three Radeon RX 6700 XTs, consumer-grade RDNA2 silicon that I have coaxed into serving large language models via ROCm. The promise was simple: less VRAM pressure, faster context handling, and a smoother experience when the model needs to remember everything you said ten minutes ago.</p>
+
+<p>I am used to measuring hardware for a living at AMD, so my instinct is always to verify before I believe. But this time, the numbers came back with a punchline that left me staring at the terminal in disbelief. The "optimisation" made things three times slower. Not slightly slower. Three times.</p>
+
+<h2>The Setup and the Trap</h2>
+
+<p>The models run under Ollama, in Docker, on the three cards.</p>
+
+<p>The specific configuration that tripped me up involved context length management. I wanted to push the limits of what these cards could handle without swapping memory out to RAM, which would bring generation speeds to a crawl. So, I set <code>OLLAMA_CONTEXT_LENGTH=131072</code>. That is 128k tokens. On paper, that seems like an ambitious number for three consumer GPUs with roughly 30&nbsp;GB of VRAM combined in total.</p>
+
+<p>I also enabled flash attention by setting <code>OLLAMA_FLASH_ATTENTION=1</code>, which helps manage the memory layout during inference. I kept the model warm with a <code>KEEP_ALIVE</code> timer set to 60 minutes, so it does not have to reload weights every time I open a chat window.</p>
+
+<p>There is one silent killer in this configuration that nearly cost me another day of debugging: the Modelfile. If you define a context length inside your model’s definition file using <code>num_ctx</code>, it will silently override the environment variable <code>OLLAMA_CONTEXT_LENGTH</code>. It does not throw an error. It just quietly uses whatever number is in that file, regardless of what your system-wide settings say. I had to ensure my Modelfiles were clean before trusting any benchmark results.</p>
+
+<h2>The Benchmark Reality Check</h2>
+
+<p>I selected <code>gemma4:26b-a4b</code> for this test because it is a model that fits comfortably in the VRAM of my three GPUs, yet still demands significant resources when handling long contexts. I ran two identical tests at 128k context length.</p>
+
+<p>In the first run, I used standard half-precision floating point (<code>f16</code>) for the KV cache. This is the default and generally what you expect from modern hardware. The results were solid:</p>
+<ul>
+    <li>Prefill speed: 668 tokens per second.</li>
+    <li>Generation speed: 29.4 tokens per second.</li>
+</ul>
+
+<p>In the second run, I applied the advice from CUDA-centric tuning guides. I set <code>OLLAMA_KV_CACHE_TYPE=q8_0</code>. The theory is that by quantising the cache to 8-bit integers, you halve the memory footprint of the KV cache. For models where context length pushes VRAM limits, this should allow larger contexts or leave more room for other operations.</p>
+
+<p>The results were catastrophic:</p>
+<ul>
+    <li>Prefill speed: 240 tokens per second.</li>
+    <li>Generation speed: 9.7 tokens per second.</li>
+</ul>
+
+<p>I was nearly three times slower in both prefill and generation phases. The memory savings were real, but the performance penalty was severe enough to render the "optimisation" useless for my use case.</p>
+
+<h2>Why RDNA2 Chokes on Quantised Caches</h2>
+
+<p>If you are coming from an NVIDIA background, this result might seem counter-intuitive. On many modern GPUs, quantising the KV cache is a standard move to extend context windows without sacrificing too much speed. That advice is usually written and measured on NVIDIA hardware, where the cost of unpacking the cache is small enough to ignore.</p>
+
+<p>My RDNA2 cards do not have those specific advantages in this workflow. When Ollama requests a quantised KV cache, the GPU must read the data as <code>q8_0</code>, dequantise it back to a usable format for calculation, and then proceed with attention operations. On every single pass through the context window, that conversion happens repeatedly.</p>
+
+<p>That repeated dequantisation is the best explanation I have for the slowdown. I have not profiled the kernels to prove it, but the size of the penalty, the same in prefill and in generation, fits a cost paid on every pass. RDNA2's matrix throughput is weak to begin with, so any extra work in the attention path shows up immediately.</p>
+
+<p>Furthermore, I realised that quantisation bought me nothing in terms of capacity. The <code>f16</code> version already fit within my VRAM constraints at 128k context length . There was no memory pressure forcing a swap or a crash. By switching to <code>q8_0</code>, I did not unlock new capabilities; I simply paid a steep tax for space I did not need.</p>
+
+<h2>The Takeaway</h2>
+
+<p>This experience reinforced something that is easy to forget when you are deep in the weeds of configuration files: generic tuning advice often assumes NVIDIA hardware. The CUDA ecosystem has such massive mindshare that many "best practices" are written with those cards as the implicit baseline.</p>
+
+<p>If you are running AMD GPUs, or any non-NVIDIA silicon for that matter, do not copy-paste environment variables without testing them on your specific stack. Memory savings are only worth it if you are actually memory-bound. If your model fits in VRAM at full precision, quantising the KV cache may introduce latency penalties that outweigh the benefits.</p>
+
+<p>I have reverted my configuration to <code>f16</code>. The hum of the server is quiet again, and the tokens are flowing at a pace I can actually read. Sometimes, the best optimisation is knowing when not to change anything. But first, you have to run the numbers on your own hardware.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/photography-pipeline.html"><span>← Previous</span>How my photos get from Flickr to this site</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/long-context.html"><span>Next →</span>Why one model gets 128k context for free</a></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>
