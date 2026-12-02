@@ -16,16 +16,20 @@ set -u
 PWM="${GPU_FAN_PWM:-200}"   # 0-255; 200 ~= 78%
 MODE="${1:-start}"
 
-# amdgpu creates the hwmon nodes a moment after the driver binds; on a cold boot
-# this unit can win the race, so retry rather than silently doing nothing.
-for _ in $(seq 1 30); do
-  found=0
+# amdgpu creates the hwmon nodes a moment after the driver binds, one card at a
+# time. Wait until EVERY amdgpu card has its node: waiting only for the first
+# left 2 of 3 cards on the zero-RPM driver curve on 2026-12-01, and one of them
+# then hit a 110 C SW CTF poweroff under sustained LLM load.
+want=$(ls -d /sys/bus/pci/drivers/amdgpu/0000:* 2>/dev/null | wc -l)
+for _ in $(seq 1 60); do
+  have=0
   for f in /sys/class/drm/card*/device/hwmon/hwmon*/pwm1_enable; do
-    [ -e "$f" ] && found=1 && break
+    [ -e "$f" ] && have=$((have + 1))
   done
-  [ "$found" = 1 ] && break
+  [ "$want" -gt 0 ] && [ "$have" -ge "$want" ] && break
   sleep 1
 done
+[ "$have" -ge "$want" ] || echo "only $have of $want amdgpu fan nodes appeared" >&2
 
 rc=1
 for f in /sys/class/drm/card*/device/hwmon/hwmon*/pwm1_enable; do
