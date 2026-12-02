@@ -29,9 +29,7 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">AI</span>
               <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
-              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
               <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
-              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
               <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
             </div>
           </div>
@@ -39,7 +37,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">DevOps</span>
               <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
-              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
             </div>
             <div class="nav-drop-group">
               <span class="nav-drop-label">Compute</span>
@@ -97,7 +94,7 @@
 <p>A collapse in prefill speed looked exactly like thermal throttling on my hottest card. It was ComfyUI quietly sharing the same GPUs. With it stopped, the same model ran at full speed. Now, when throughput drops, the first thing I check is what else is running.</p>
 
 <h2>9. Docker-published ports bypass ufw</h2>
-<p>Docker writes its own firewall rules, so a published port is reachable even when ufw says it should not be. On my server only two ports are published: object storage and the model API. Everything else is reached through the reverse proxy by container name.</p>
+<p>Docker writes its own firewall rules, so a published port is reachable even when ufw says it should not be. On my server only one port is published now: the model API. Object storage used to be the second, until I <a href="/blog/christmas-cleanup.html">removed it</a>. Everything else is reached through the reverse proxy by container name.</p>
 
 <h2>10. Single-file bind mounts and the inode swap</h2>
 <p>My Caddy config is bind-mounted into its container as a single file. Many editors save by writing a new file and renaming it over the old one, which creates a new inode. The container's mount still points at the old one, so a reload reports "config is unchanged". Restarting the container picks up the new file.</p>
@@ -107,7 +104,7 @@
 
 <h2>The common thread</h2>
 <p>Every one of these was found late because nothing shouted. The fix was rarely clever. It was usually one more check that looks at the real state of things instead of the expected state. I now assume silence means "not yet verified", not "fine".</p>
-    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/second-brain.html"><span>← Previous</span>A self-hosted second brain</a><a class="pn-all" href="/blog/">All posts</a><span class="pn-next"></span></nav>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/second-brain.html"><span>← Previous</span>A self-hosted second brain</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/christmas-cleanup.html"><span>Next →</span>An early Christmas clean-up</a></nav>
   </div>
 </article>
 

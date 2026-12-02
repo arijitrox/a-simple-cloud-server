@@ -142,5 +142,11 @@
   "title": "Preparing a private repo to go public",
   "desc": "Auditing exposure and dead files before opening the repository.",
   "date": "2026-06-12"
+ },
+ "christmas-cleanup": {
+  "kicker": "Homelab",
+  "title": "An early Christmas clean-up",
+  "desc": "Fourteen days of logs decided what stays. Five services and five models went.",
+  "date": "2026-12-01"
  }
 }

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>An early Christmas clean-up — Arijit Roy</title>
+  <meta name="description" content="Fourteen days of logs decided what stays. Five services and five models went." />
+  <link rel="canonical" href="https://arijitroy.com/blog/christmas-cleanup.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+              <a href="/lab.html"><span class="dot"></span>Lab console</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">Homelab</p>
+    <h1>An early Christmas clean-up</h1>
+    <p class="post-meta">December 1, 2026 · Arijit Roy</p>
+
+<p>On 1 December I spent an evening auditing my homelab. For every service on the box I asked one question: is this actually being used? Instead of trusting my memory, I checked what each one had done in the last fourteen days of logs. The answers were clearer than I expected, and a fair amount of it went in the bin. Call it an early Christmas clean-up.</p>
+
+<h2>The agent gateway nobody talked to</h2>
+<p>First out was OpenClaw, the AI agent gateway I wrote about <a href="/blog/openclaw.html">back in the summer</a>. Since August I had sent it about fourteen messages. Its three daily jobs posted to Discord, and one of them, a watchlist price check, failed roughly half the time because a five-minute watchdog killed it before it finished. There turned out to be two installations: the container, and a second copy running directly on the host as root. Both are gone.</p>
+
+<h2>Object storage with one test file</h2>
+<p>MinIO held one bucket containing a single 1&nbsp;MB test file from January. The upload script that was supposed to feed it was not running, and its pinned image could no longer be pulled, so it could not even be updated. Removing it also meant one fewer port published on my network.</p>
+
+<h2>Experiments nobody used</h2>
+<p>vLLM was a CPU-only experiment, since it does not support my RDNA2 cards. In fourteen days it received nothing but health checks, while holding about 12&nbsp;GB of RAM. Open WebUI Pipelines saw only Open WebUI polling its model list. Portainer was a container web UI I never opened; I manage containers from the command line anyway. All three went.</p>
+
+<h2>Models I had already replaced</h2>
+<p>Five Ollama model tags had been superseded by newer models. Deleting them took the model folder from 125&nbsp;GB to 93&nbsp;GB. Everything I removed was archived first, so any of it can come back.</p>
+
+<h2>What stayed</h2>
+<p>Some things stayed on purpose. JupyterLab stays because I use it to learn ROCm. Netdata stays because I like its dashboard. The speech services behind Open WebUI's voice features and SearXNG stay because they are in use.</p>
+
+<h2>Fixes along the way</h2>
+<p>Image generation with ComfyUI works again. Before, a single SDXL image pushed a GPU to 110&nbsp;°C junction during the final VAE decode (<a href="/blog/thermal-shutdown.html">the full story</a>). Moving the VAE decode to the CPU and pinning ComfyUI to one GPU brought the peak down to about 81&nbsp;°C. Then a second problem appeared: with the chat model loaded on the same GPU, ComfyUI crashed with a GPU memory fault. A small ComfyUI plugin now unloads the Ollama model before each image job.</p>
+<p>The nightly offsite backup step had been failing since 21 November because of a stale lock, while the local snapshots carried on fine. That is the <a href="/blog/restic-lock.html">same failure</a> I have written about before, and I cleared it again. I also updated Open WebUI from 0.11 to 0.13 with a database backup first, Ollama from 0.32 to 0.40 after checking it still runs on all three GPUs, and the OS packages.</p>
+
+<h2>The lesson</h2>
+<p>Things I set up to try once quietly become things I maintain forever. Every service is something to update, back up and secure. The useful question was not "do I like this tool?" but "what did it do in the last two weeks?", and answering it from logs made every decision easy.</p>
+
+<p>The server does fewer things now, and each of them gets used.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/lessons-roundup.html"><span>← Previous</span>Homelab lessons I learned the hard way</a><a class="pn-all" href="/blog/">All posts</a><span class="pn-next"></span></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+      <li><a href="/lab.html">Lab console</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -7,6 +7,13 @@
     <language>en</language>
     <atom:link href="https://arijitroy.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>An early Christmas clean-up</title>
+      <link>https://arijitroy.com/blog/christmas-cleanup.html</link>
+      <guid>https://arijitroy.com/blog/christmas-cleanup.html</guid>
+      <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+      <description>Fourteen days of logs decided what stays. Five services and five models went.</description>
+    </item>
+    <item>
       <title>Homelab lessons I learned the hard way</title>
       <link>https://arijitroy.com/blog/lessons-roundup.html</link>
       <guid>https://arijitroy.com/blog/lessons-roundup.html</guid>

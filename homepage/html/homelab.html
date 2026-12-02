@@ -31,9 +31,7 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">AI</span>
               <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
-              <a href="https://claw.arijitroy.com"><span class="dot"></span>OpenClaw</a>
               <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
-              <a href="https://pipes.arijitroy.com"><span class="dot"></span>Pipelines</a>
               <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
             </div>
           </div>
@@ -41,7 +39,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">DevOps</span>
               <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
-              <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
             </div>
             <div class="nav-drop-group">
               <span class="nav-drop-label">Compute</span>
@@ -88,9 +85,7 @@
     <p>Everything is a Docker Compose stack — one per concern, all joined by a shared
     bridge network, fronted by <strong>Caddy</strong> for internal TLS and published
     to the internet only through a <strong>Cloudflare Tunnel</strong>. No open ports
-    on the router. Remote access for me is over <strong>Tailscale</strong>.
-    Current project: production-grade vLLM serving with Prometheus/Grafana
-    observability.</p>
+    on the router. Remote access for me is over <strong>Tailscale</strong>.</p>
   </div>
 </section>
 
@@ -101,24 +96,23 @@
         <span class="card-icon">🧠</span>
         <h3>AI</h3>
         <p>Open-weight LLMs served by Ollama across the three GPUs, with Open WebUI
-        for chat, agent pipelines, private metasearch, and speech in both directions —
-        local text-to-speech and Whisper transcription.</p>
-        <span class="card-meta">Ollama · Open WebUI · SearXNG · Kokoro · Whisper</span>
+        for chat, SDXL image generation through ComfyUI, private metasearch, and speech
+        in both directions — local text-to-speech and Whisper transcription.</p>
+        <span class="card-meta">Ollama · Open WebUI · ComfyUI · SearXNG · Kokoro · Whisper</span>
       </div>
       <div class="card">
         <span class="card-icon">🗄️</span>
         <h3>Storage &amp; backups</h3>
-        <p>S3-compatible object storage on MinIO for everything that matters, with
-        encrypted, versioned offsite backups so a house fire costs hardware, not
-        history.</p>
-        <span class="card-meta">MinIO · restic · offsite replication</span>
+        <p>ZFS on the system disk, NVMe for every container's data, and encrypted,
+        versioned offsite backups so a house fire costs hardware, not history.</p>
+        <span class="card-meta">ZFS · restic · offsite replication</span>
       </div>
       <div class="card">
         <span class="card-icon">🛠️</span>
         <h3>DevOps</h3>
-        <p>Self-hosted git with CI, container management, and a ROCm-enabled
-        JupyterLab for when an idea needs a notebook and a GPU in a hurry.</p>
-        <span class="card-meta">Gitea · Portainer · JupyterLab</span>
+        <p>Self-hosted git, and a ROCm-enabled JupyterLab for when an idea needs a
+        notebook and a GPU in a hurry.</p>
+        <span class="card-meta">Gitea · JupyterLab</span>
       </div>
       <div class="card">
         <span class="card-icon">🎬</span>

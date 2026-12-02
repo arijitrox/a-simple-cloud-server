@@ -27,7 +27,7 @@
 <p>A collapse in prefill speed looked exactly like thermal throttling on my hottest card. It was ComfyUI quietly sharing the same GPUs. With it stopped, the same model ran at full speed. Now, when throughput drops, the first thing I check is what else is running.</p>
 
 <h2>9. Docker-published ports bypass ufw</h2>
-<p>Docker writes its own firewall rules, so a published port is reachable even when ufw says it should not be. On my server only two ports are published: object storage and the model API. Everything else is reached through the reverse proxy by container name.</p>
+<p>Docker writes its own firewall rules, so a published port is reachable even when ufw says it should not be. On my server only one port is published now: the model API. Object storage used to be the second, until I <a href="/blog/christmas-cleanup.html">removed it</a>. Everything else is reached through the reverse proxy by container name.</p>
 
 <h2>10. Single-file bind mounts and the inode swap</h2>
 <p>My Caddy config is bind-mounted into its container as a single file. Many editors save by writing a new file and renaming it over the old one, which creates a new inode. The container's mount still points at the old one, so a reload reports "config is unchanged". Restarting the container picks up the new file.</p>
