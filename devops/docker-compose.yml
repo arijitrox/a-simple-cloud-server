@@ -19,8 +19,10 @@ services:
     restart: unless-stopped
 
   gitea:
-    # Pinned to the 1.x line — still gets minor/patch updates, never a surprise 2.0
-    image: gitea/gitea:1
+    # Pinned to the 28.4 line (patch updates only). Gitea dropped 1.x numbering
+    # after 1.27: the release after 1.27.3 was 28.0. Bump the minor deliberately,
+    # release notes first; DB migrations are forward-only (backup: _archive/).
+    image: gitea/gitea:28.4
     container_name: gitea
     environment:
       - USER_UID=1000
