@@ -46,12 +46,6 @@ mcp.arijitroy.com {
     }
 }
 
-# Portainer
-port.arijitroy.com {
-    tls internal
-    reverse_proxy portainer:9000
-}
-
 # Jupyter
 jupyter.arijitroy.com {
     tls internal
@@ -62,12 +56,6 @@ jupyter.arijitroy.com {
 search.arijitroy.com {
     tls internal
     reverse_proxy searxng:8080
-}
-
-# Pipelines
-pipes.arijitroy.com {
-    tls internal
-    reverse_proxy pipelines:9099
 }
 
 # Netdata (host network — reached via host gateway)
@@ -95,12 +83,3 @@ ollama.arijitroy.com {
     reverse_proxy ollama:11434
 }
 
-# vLLM OpenAI-compatible API (CPU backend; Tailscale/LAN-only via IP restriction)
-# Same IP gate as ollama — vLLM's OpenAI server has NO auth of its own, so the
-# only thing standing between it and the internet is this matcher.
-vllm.arijitroy.com {
-    tls internal
-    @blocked not remote_ip 100.0.0.0/8 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12
-    abort @blocked
-    reverse_proxy vllm:8000
-}

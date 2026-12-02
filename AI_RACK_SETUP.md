@@ -12,7 +12,6 @@ Derived from the God-Mode server: AMD EPYC 7742, 256 GB DDR4-3200 ECC RAM, 3× R
 | Ollama | Local LLM inference engine | 11434 |
 | ComfyUI | Image + video generation (GPU); image gen surfaces in Open-WebUI | — |
 | Open-WebUI | Chat UI (ChatGPT-like) | — |
-| Pipelines | Custom middleware / function calling | — |
 | SearXNG | Private web search for RAG | — |
 | Kokoro | TTS for Open-WebUI (CPU) | — |
 | Speaches | Whisper STT for Open-WebUI (CPU) | — |
@@ -24,7 +23,6 @@ Derived from the God-Mode server: AMD EPYC 7742, 256 GB DDR4-3200 ECC RAM, 3× R
 | Jupyter Lab | GPU notebooks | — |
 | Netdata | System + container monitoring | 19999 |
 | Jellyfin | Media server (optional) | — |
-| Portainer | Docker web UI (optional) | — |
 
 Services without a host port are reached only through Caddy / the tunnel by
 container name — see `ARCHITECTURE.md` §3.
@@ -135,7 +133,7 @@ echo "UUID=$(sudo blkid -s UUID -o value /dev/nvme0n1) /mnt/cloud_storage ext4 d
 ### Create volume directories
 
 ```bash
-sudo mkdir -p /mnt/cloud_storage/{ollama_models,webui_data,pipelines_data,searxng,postgres_data,gitea_data,gitea_runner,jupyter_workspace,caddy_data,caddy_config,portainer_data,netdata_data,netdata_config,jellyfin_config,media}
+sudo mkdir -p /mnt/cloud_storage/{ollama_models,webui_data,searxng,postgres_data,gitea_data,jupyter_workspace,caddy_data,caddy_config,netdata_data,netdata_config,jellyfin_config,media}
 sudo chown -R $USER:$USER /mnt/cloud_storage
 ```
 
@@ -175,7 +173,6 @@ Fill in every value:
 | `CF_TUNNEL_TOKEN` | Cloudflare Zero Trust → Tunnels → Create tunnel → copy token |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` | Choose credentials |
 | `POSTGRES_DB` | Set to `warehouse` or any name |
-| `PIPELINES_API_KEY` | `openssl rand -hex 32` |
 | `JUPYTER_TOKEN` | Choose a passphrase |
 | `RESTIC_PASSWORD` | Choose a passphrase — **do not lose this** |
 
@@ -205,13 +202,12 @@ Also update the `email` line at the top of the Caddyfile to your email.
 | chat | open-webui | `http://open-webui:8080` |
 | git | gitea | `http://gitea:3000` |
 | media | jellyfin | `http://jellyfin:8096` |
-| port | portainer | `http://portainer:9000` |
 | jupyter | jupyter-lab | `http://jupyter-lab:8888` |
 | search | searxng | `http://searxng:8080` |
 
 > Cloudflare handles TLS termination at their edge. Caddy issues `tls internal` certs for container-to-container traffic.
 
-> **Security:** Anything you add here becomes reachable from the public internet. `portainer` (full Docker socket = root on host) and `jupyter-lab` (token in process args, runs `--allow-root`) are high-value targets — put them behind Cloudflare Access (Zero Trust → Access → Applications) or keep them Tailscale-only rather than publishing them as open hostnames. See `SERVER_LOG.md` for the current exposure review.
+> **Security:** Anything you add here becomes reachable from the public internet. `jupyter-lab` (token in process args, runs `--allow-root`) are high-value targets — put them behind Cloudflare Access (Zero Trust → Access → Applications) or keep them Tailscale-only rather than publishing them as open hostnames. See `SERVER_LOG.md` for the current exposure review.
 
 ---
 

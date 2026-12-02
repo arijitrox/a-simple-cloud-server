@@ -14,8 +14,8 @@ Self-hosted homelab stack running on an AMD EPYC 7742 server with 3x RX 6700 XT 
 
 | Directory | Services |
 |-----------|----------|
-| `infra/` | Cloudflared tunnel, Caddy reverse proxy, Portainer |
-| `ai/` | Ollama, Open-WebUI, ComfyUI (image/video gen, opt-in `comfy` profile), Pipelines, SearXNG, Redis |
+| `infra/` | Cloudflared tunnel, Caddy reverse proxy |
+| `ai/` | Ollama, Open-WebUI, ComfyUI (image/video gen, opt-in `comfy` profile), SearXNG, Redis |
 | `devops/` | Gitea, Postgres |
 | `compute/` | Jupyter Lab (ROCm) |
 | `media/` | Jellyfin |
@@ -75,7 +75,6 @@ The vault syncs to devices via Syncthing; `vault-autocommit.timer` (every 15 min
 
 External access is via Cloudflare Tunnel; only the hostnames you register in the tunnel are reachable. Be deliberate about which of these you expose:
 
-- **Portainer** (`port.*`) holds the Docker socket — equivalent to root on the host. Keep it Tailscale-only or behind Cloudflare Access, never an open public hostname.
 - **Jupyter** (`jupyter.*`) runs `--allow-root` with the token passed on the command line (visible in `docker inspect`). Gate it behind Access.
 - **Ollama** (`ollama.*`) is already IP-restricted to LAN/Tailscale in the Caddyfile — keep it that way.
 - Docker publishes container ports directly to the host and **bypasses ufw**, so a port like `11434` is open on all interfaces regardless of the firewall. Ensure the host is not directly internet-facing, or restrict with explicit iptables `DOCKER-USER` rules.

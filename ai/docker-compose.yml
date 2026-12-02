@@ -107,19 +107,6 @@ services:
       - cloud-net
     restart: unless-stopped
 
-  pipelines:
-    image: ghcr.io/open-webui/pipelines:main
-    container_name: pipelines
-    environment:
-      - PIPELINES_API_KEY=${PIPELINES_API_KEY}
-    volumes:
-      - /mnt/cloud_storage/pipelines_data:/app/pipelines
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks:
-      - cloud-net
-    restart: unless-stopped
-
   redis:
     image: redis:8-alpine
     container_name: redis
@@ -206,10 +193,6 @@ services:
       - SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>
       - RAG_WEB_SEARCH_RESULT_COUNT=10
       - RAG_WEB_SEARCH_CONCURRENT_REQUESTS=20
-      - PIPELINES_URL=http://pipelines:9099
-      - PIPELINES_API_KEY=${PIPELINES_API_KEY}
-      - OPENAI_API_BASE_URL=http://pipelines:9099
-      - OPENAI_API_KEY=${PIPELINES_API_KEY}
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       # --- Speech: TTS via Kokoro (OpenAI-compatible), STT via local Whisper ---
       - AUDIO_TTS_ENGINE=openai
@@ -242,7 +225,6 @@ services:
     depends_on:
       - ollama
       - searxng
-      - pipelines
       - kokoro
       - speaches
       # comfyui is deliberately NOT listed: it is behind the opt-in "comfy"

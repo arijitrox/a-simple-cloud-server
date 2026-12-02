@@ -25,18 +25,6 @@ services:
       - cloud-net
     restart: unless-stopped
 
-  portainer:
-    # Pinned: holds docker.sock — upgrades to this one should be deliberate
-    image: portainer/portainer-ce:2.45.4
-    container_name: portainer
-    command: -H unix:///var/run/docker.sock
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /mnt/cloud_storage/portainer_data:/data
-    networks:
-      - cloud-net
-    restart: unless-stopped
-
 networks:
   cloud-net:
     external: true
