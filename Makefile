@@ -39,7 +39,7 @@ restart: down up
 update:
 	@mkdir -p $(REPO_ROOT).image-manifests
 	docker images --digests --format "{{.Repository}}:{{.Tag}} {{.Digest}}" | sort > $(REPO_ROOT).image-manifests/pre-update-$$(date +%Y%m%d-%H%M%S).txt
-	$(call compose,infra)      pull && $(call compose,infra)      up -d
+	$(call compose,infra)      pull --ignore-pull-failures && $(call compose,infra)      up -d
 	$(call compose,homepage)   pull && $(call compose,homepage)   up -d
 	$(call compose,media)      pull && $(call compose,media)      up -d
 	$(call compose,devops)     pull && $(call compose,devops)     up -d
