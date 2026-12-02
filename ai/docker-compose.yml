@@ -235,6 +235,59 @@ services:
       - cloud-net
     restart: unless-stopped
 
+  discord-bot:
+    # DM-only Discord bot -> ollama, with web_search (searxng), generate_image
+    # (comfyui) and run_python tools. Replaces OpenClaw's Discord channel.
+    # Only DISCORD_ALLOWED_USERS get answers. Python runs in discord-sandbox
+    # (no network); this container is still read-only with no caps.
+    build: ./discord-bot
+    image: discord-bot:local
+    container_name: discord-bot
+    environment:
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
+      - DISCORD_ALLOWED_USERS=${DISCORD_ALLOWED_USERS}
+      - OLLAMA_MODEL=${DISCORD_BOT_MODEL:-qwen3.8:27b}
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 128
+    volumes:
+      - discord_sandbox_sock:/sock
+    depends_on:
+      - ollama
+      - searxng
+      - discord-sandbox
+    networks:
+      - cloud-net
+    restart: unless-stopped
+
+  discord-sandbox:
+    # Runs the bot's run_python tool. NO network at all: model-written code
+    # can't reach ollama, gitea, postgres or the internet. Talks to the bot
+    # only over a Unix socket in a shared volume.
+    image: discord-bot:local
+    container_name: discord-sandbox
+    command: ["python", "-u", "/app/sandbox.py"]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 128
+    volumes:
+      - discord_sandbox_sock:/sock
+    restart: unless-stopped
+
+volumes:
+  discord_sandbox_sock:
+
 networks:
   cloud-net:
     external: true
