@@ -22,14 +22,14 @@ services:
       # 128k fits fully on the 3x RX 6700s (31/31 layers) — but NOT with room to
       # spare: GPU0 carries 6.2 GiB weights + 1.2 GiB KV + 1.3 GiB compute of
       # 9.5 GiB usable, before the vision projector. A ~54k-token prompt hit a
-      # runtime `ROCm error: out of memory` on 2026-10-10 (see openclaw.md).
+      # runtime `ROCm error: out of memory` on 2026-10-10.
       # Deliberately NOT setting OLLAMA_KV_CACHE_TYPE: q8_0 halves KV memory but
       # measured ~3x SLOWER on gfx1031 (240 vs 668 tok/s prefill) because RDNA2
       # dequantizes the cache on every pass. f16 KV already fits, so it wins.
       - OLLAMA_FLASH_ATTENTION=1
       - OLLAMA_CONTEXT_LENGTH=131072
       # Default is 5m; reloading a 24 GiB model costs ~15s and used to land
-      # inside OpenClaw's idle timeout. Keep the primary model resident.
+      # inside agent idle timeouts. Keep the primary model resident.
       - OLLAMA_KEEP_ALIVE=60m
       # One model resident at a time. Default (0 = unlimited) let gemma4 (21 GB)
       # and qwen3.6-fable (19 GB) both try to occupy 32.2 GB of VRAM: on
@@ -242,34 +242,6 @@ services:
       # profile, and depending on it would make the project invalid when the
       # profile is inactive. Open WebUI reaches it by name (COMFYUI_BASE_URL)
       # whenever it happens to be running.
-    networks:
-      - cloud-net
-    restart: unless-stopped
-
-  openclaw-gateway:
-    # Pinned to the 2026.7.x beta line: the official SearXNG web_search plugin
-    # requires plugin API >=2026.7.1, which stable :latest (2026.6.34) predates.
-    image: ghcr.io/openclaw/openclaw:2026.7.1
-    container_name: openclaw-gateway
-    command: node dist/index.js gateway --allow-unconfigured
-    ports:
-      # Loopback-only, so the native root node host on this machine can reach the
-      # gateway without a LAN or public bind. A 127.0.0.1 publish does NOT bypass
-      # ufw the way a 0.0.0.0 publish does, so this stays within the intent of the
-      # CLAUDE.md "only 9000 and 11434" rule.
-      - "127.0.0.1:18789:18789"
-    environment:
-      - OPENCLAW_GATEWAY_TOKEN=${OPENCLAW_GATEWAY_TOKEN}
-      - OPENCLAW_CONFIG_DIR=/home/node/.openclaw
-      - OPENCLAW_WORKSPACE_DIR=/home/node/.openclaw/workspace
-      - OPENCLAW_AUTH_PROFILE_SECRET_DIR=/home/node/.config/openclaw
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - /mnt/cloud_storage/openclaw_config:/home/node/.openclaw
-      - /mnt/cloud_storage/openclaw_auth:/home/node/.config/openclaw
-    depends_on:
-      - ollama
     networks:
       - cloud-net
     restart: unless-stopped

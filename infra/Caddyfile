@@ -1,8 +1,7 @@
 {
     email admin@arijitroy.com
 
-    # Internal CA intermediate must outlive the longest leaf lifetime below
-    # (claw.* uses 90d leaves so the phone's pinned TLS fingerprint survives).
+    # Internal CA intermediate lifetime (1 year).
     pki {
         ca local {
             intermediate_lifetime 8760h
@@ -92,18 +91,6 @@ arijitroy.com {
 www.arijitroy.com {
     tls internal
     reverse_proxy homepage:80
-}
-
-# OpenClaw AI gateway
-claw.arijitroy.com {
-    # 90d leaf: the OpenClaw phone app pins the cert's SHA-256 fingerprint
-    # (gatewayTlsSha256). Caddy's 12h default would break the pin twice a day.
-    tls {
-        issuer internal {
-            lifetime 2160h
-        }
-    }
-    reverse_proxy openclaw-gateway:18789
 }
 
 # Ollama API (Tailscale-only via IP restriction)

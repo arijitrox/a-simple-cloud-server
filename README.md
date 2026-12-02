@@ -15,7 +15,7 @@ Self-hosted homelab stack running on an AMD EPYC 7742 server with 3x RX 6700 XT 
 | Directory | Services |
 |-----------|----------|
 | `infra/` | Cloudflared tunnel, Caddy reverse proxy, MinIO, Portainer |
-| `ai/` | Ollama, Open-WebUI, ComfyUI (image/video gen, opt-in `comfy` profile), Pipelines, SearXNG, Redis, OpenClaw |
+| `ai/` | Ollama, Open-WebUI, ComfyUI (image/video gen, opt-in `comfy` profile), Pipelines, SearXNG, Redis |
 | `devops/` | Gitea, Postgres |
 | `compute/` | Jupyter Lab (ROCm) |
 | `media/` | Jellyfin |

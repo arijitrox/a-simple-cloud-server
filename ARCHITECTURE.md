@@ -41,7 +41,7 @@ private security state see `SERVER_LOG.md` (gitignored).
         ┌───────────────────────────────────────────────┐
         │            cloud-net (Docker bridge)            │
         │  open-webui  gitea  minio  jellyfin  searxng    │
-        │  jupyter  portainer  homepage  openclaw …       │
+        │  jupyter  portainer  homepage  …                │
         └───────────────────────────────────────────────┘
                           ▲
                           │  LAN / Tailscale path (separate from the tunnel)
@@ -63,7 +63,7 @@ private security state see `SERVER_LOG.md` (gitignored).
 ### Public hostnames (in the tunnel)
 `chat`→open-webui · `git`→gitea · `media`→jellyfin · `storage`→minio console ·
 `search`→searxng · `jupyter`→jupyter-lab · `port`→portainer · `monitor`→netdata ·
-`www`→homepage · `arijitroy.com` (apex)→homepage · `claw`→openclaw-gateway
+`www`→homepage · `arijitroy.com` (apex)→homepage
 
 ### Caddy-only / not public
 `ollama` (Tailscale-only) · `pipes` (pipelines) · `comfy` (ComfyUI image/video gen)
@@ -94,7 +94,6 @@ bridge. Driven by the root `Makefile` (`make up/down/update/ps`) with `.env` at 
 | | redis | `redis:8-alpine` | — | SearXNG cache |
 | | kokoro | `remsky/kokoro-fastapi-cpu` | — | TTS for Open-WebUI (CPU) |
 | | speaches | `speaches-ai/speaches` | — | Whisper STT for Open-WebUI (CPU) |
-| | openclaw-gateway | `openclaw/openclaw` | — | AI agent gateway |
 | `devops/` | postgres | `postgres:16-alpine` | — (internal) | DB for Open-WebUI |
 | | gitea | `gitea/gitea:1` | — | Git repo hosting (SQLite-backed) |
 | `compute/` | jupyter-lab | `rocm/pytorch` | — | GPU notebooks |
@@ -119,7 +118,6 @@ is reachable solely through Caddy or the tunnel by container name.
                     │   └──────► pipelines         (OpenAI-compatible functions)
                     └─────────► postgres           (users, chats, settings)
 
-   openclaw-gateway ──► ollama                     (agent runs on local models)
 ```
 
 - **GPU sharing:** `ollama` and `jupyter-lab` both bind `/dev/kfd` + `/dev/dri` (ROCm).
@@ -231,7 +229,7 @@ at the 138 W max).
    ├── webui_data         pipelines_data    postgres_data
    ├── searxng            jupyter_workspace  minio_data
    ├── caddy_data/config  portainer_data    netdata_data/config
-   └── openclaw_config / openclaw_auth      media/
+   └── media/
 
 /mnt/data_1…5  (HDD bays)
    ├── data_1..3, data_5  → Jellyfin media libraries
@@ -246,8 +244,7 @@ at the 138 W max).
 
 1. `pg_dumpall` of Postgres (via local socket — no password needed).
 2. `restic` backup of `gitea_data, webui_data, minio_data, pipelines_data,
-   jupyter_workspace, searxng, jellyfin_config, openclaw_config, openclaw_auth,
-   caddy_data` + the dump → **local repo** `/mnt/data_4/restic-repo`.
+   jupyter_workspace, searxng, jellyfin_config, caddy_data` + the dump → **local repo** `/mnt/data_4/restic-repo`.
    `ollama_models` is intentionally not included (large, re-downloadable).
 3. `restic copy` → **offsite** `rclone:gdrive:restic-repo` (Google Drive).
 4. Prune: local 7d/4w/6m, remote 4w/6m.
@@ -264,7 +261,7 @@ error — a dead-man's-switch that also catches the timer never firing.
 ```
 .env  (repo root, gitignored)
    │   CF_TUNNEL_TOKEN, MINIO_*, POSTGRES_*, PIPELINES_API_KEY,
-   │   JUPYTER_TOKEN, RESTIC_PASSWORD, OPENCLAW_GATEWAY_TOKEN, MINIO_URL/BUCKET
+   │   JUPYTER_TOKEN, RESTIC_PASSWORD, MINIO_URL/BUCKET
    ▼
 docker compose --env-file .env   →   ${VAR} expansion into each service
 ```

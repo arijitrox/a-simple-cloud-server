@@ -62,8 +62,6 @@ restic -r "$LOCAL_REPO" backup \
   /mnt/cloud_storage/jupyter_workspace \
   /mnt/cloud_storage/searxng \
   /mnt/cloud_storage/jellyfin_config \
-  /mnt/cloud_storage/openclaw_config \
-  /mnt/cloud_storage/openclaw_auth \
   /mnt/cloud_storage/caddy_data \
   /srv/vault \
   "$STAGING" \

@@ -12,7 +12,6 @@ Derived from the God-Mode server: AMD EPYC 7742, 256 GB DDR4-3200 ECC RAM, 3× R
 | Ollama | Local LLM inference engine | 11434 |
 | ComfyUI | Image + video generation (GPU); image gen surfaces in Open-WebUI | — |
 | Open-WebUI | Chat UI (ChatGPT-like) | — |
-| OpenClaw | Self-hosted AI agent gateway (Ollama backend) | — |
 | Pipelines | Custom middleware / function calling | — |
 | SearXNG | Private web search for RAG | — |
 | Kokoro | TTS for Open-WebUI (CPU) | — |
@@ -137,7 +136,7 @@ echo "UUID=$(sudo blkid -s UUID -o value /dev/nvme0n1) /mnt/cloud_storage ext4 d
 ### Create volume directories
 
 ```bash
-sudo mkdir -p /mnt/cloud_storage/{ollama_models,webui_data,pipelines_data,searxng,postgres_data,gitea_data,gitea_runner,jupyter_workspace,minio_data,caddy_data,caddy_config,portainer_data,netdata_data,netdata_config,openclaw_config,openclaw_auth,jellyfin_config,media}
+sudo mkdir -p /mnt/cloud_storage/{ollama_models,webui_data,pipelines_data,searxng,postgres_data,gitea_data,gitea_runner,jupyter_workspace,minio_data,caddy_data,caddy_config,portainer_data,netdata_data,netdata_config,jellyfin_config,media}
 sudo chown -R $USER:$USER /mnt/cloud_storage
 ```
 
@@ -181,7 +180,6 @@ Fill in every value:
 | `PIPELINES_API_KEY` | `openssl rand -hex 32` |
 | `JUPYTER_TOKEN` | Choose a passphrase |
 | `RESTIC_PASSWORD` | Choose a passphrase — **do not lose this** |
-| `OPENCLAW_GATEWAY_TOKEN` | `openssl rand -hex 32` |
 
 ---
 
@@ -213,7 +211,6 @@ Also update the `email` line at the top of the Caddyfile to your email.
 | port | portainer | `http://portainer:9000` |
 | jupyter | jupyter-lab | `http://jupyter-lab:8888` |
 | search | searxng | `http://searxng:8080` |
-| claw | openclaw-gateway | `http://openclaw-gateway:18789` |
 
 > Cloudflare handles TLS termination at their edge. Caddy issues `tls internal` certs for container-to-container traffic.
 
