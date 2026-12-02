@@ -22,7 +22,6 @@ Derived from the God-Mode server: AMD EPYC 7742, 256 GB DDR4-3200 ECC RAM, 3× R
 | Cloudflared | Cloudflare Tunnel (public access) | — |
 | Gitea | Self-hosted Git | — |
 | Jupyter Lab | GPU notebooks | — |
-| MinIO | S3-compatible object storage | 9000 |
 | Netdata | System + container monitoring | 19999 |
 | Jellyfin | Media server (optional) | — |
 | Portainer | Docker web UI (optional) | — |
@@ -136,7 +135,7 @@ echo "UUID=$(sudo blkid -s UUID -o value /dev/nvme0n1) /mnt/cloud_storage ext4 d
 ### Create volume directories
 
 ```bash
-sudo mkdir -p /mnt/cloud_storage/{ollama_models,webui_data,pipelines_data,searxng,postgres_data,gitea_data,gitea_runner,jupyter_workspace,minio_data,caddy_data,caddy_config,portainer_data,netdata_data,netdata_config,jellyfin_config,media}
+sudo mkdir -p /mnt/cloud_storage/{ollama_models,webui_data,pipelines_data,searxng,postgres_data,gitea_data,gitea_runner,jupyter_workspace,caddy_data,caddy_config,portainer_data,netdata_data,netdata_config,jellyfin_config,media}
 sudo chown -R $USER:$USER /mnt/cloud_storage
 ```
 
@@ -174,7 +173,6 @@ Fill in every value:
 | Variable | How to get it |
 |---|---|
 | `CF_TUNNEL_TOKEN` | Cloudflare Zero Trust → Tunnels → Create tunnel → copy token |
-| `MINIO_ROOT_PASSWORD` | Choose a strong password |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` | Choose credentials |
 | `POSTGRES_DB` | Set to `warehouse` or any name |
 | `PIPELINES_API_KEY` | `openssl rand -hex 32` |
@@ -207,14 +205,13 @@ Also update the `email` line at the top of the Caddyfile to your email.
 | chat | open-webui | `http://open-webui:8080` |
 | git | gitea | `http://gitea:3000` |
 | media | jellyfin | `http://jellyfin:8096` |
-| storage | minio | `http://minio:9001` |
 | port | portainer | `http://portainer:9000` |
 | jupyter | jupyter-lab | `http://jupyter-lab:8888` |
 | search | searxng | `http://searxng:8080` |
 
 > Cloudflare handles TLS termination at their edge. Caddy issues `tls internal` certs for container-to-container traffic.
 
-> **Security:** Anything you add here becomes reachable from the public internet. `portainer` (full Docker socket = root on host), `minio` console, and `jupyter-lab` (token in process args, runs `--allow-root`) are high-value targets — put them behind Cloudflare Access (Zero Trust → Access → Applications) or keep them Tailscale-only rather than publishing them as open hostnames. See `SERVER_LOG.md` for the current exposure review.
+> **Security:** Anything you add here becomes reachable from the public internet. `portainer` (full Docker socket = root on host) and `jupyter-lab` (token in process args, runs `--allow-root`) are high-value targets — put them behind Cloudflare Access (Zero Trust → Access → Applications) or keep them Tailscale-only rather than publishing them as open hostnames. See `SERVER_LOG.md` for the current exposure review.
 
 ---
 
@@ -260,12 +257,6 @@ docker exec -it ollama ollama pull qwen2.5:32b
 > CI/CD, add a `gitea/act_runner` service back to `devops/docker-compose.yml`
 > (note: it mounts the Docker socket = root-equivalent on the host, so only do
 > this if you trust everyone who can push workflows).
-
-### MinIO
-
-1. Navigate to `https://storage.yourdomain.com`
-2. Log in with `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` from `.env`
-3. Create your first bucket
 
 ### Jupyter Lab
 

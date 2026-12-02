@@ -26,8 +26,7 @@ private security state).
 - Passwordless sudo is NOT available. For privileged commands, have the user run
   `! <command>` typed into the Claude Code prompt (not a bash terminal, where
   leading `!` negates the exit status and breaks `&&` chains).
-- Images: risky services are tag-pinned (open-webui, gitea:1, minio, portainer).
+- Images: risky services are tag-pinned (open-webui, ollama, gitea, portainer).
   Bump deliberately, release notes first; never pin open-webui backward
   (forward-only DB migrations).
-- Docker-published ports bypass ufw. Only 9000 (MinIO S3) and 11434 (Ollama) may
-  be published; everything else goes through Caddy / the tunnel by container name.
+- Docker-published ports bypass ufw. Only 11434 (Ollama) may be published; everything else goes through Caddy / the tunnel by container name.

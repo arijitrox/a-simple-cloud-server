@@ -40,7 +40,7 @@ private security state see `SERVER_LOG.md` (gitignored).
                           ▼
         ┌───────────────────────────────────────────────┐
         │            cloud-net (Docker bridge)            │
-        │  open-webui  gitea  minio  jellyfin  searxng    │
+        │  open-webui  gitea  jellyfin  searxng           │
         │  jupyter  portainer  homepage  …                │
         └───────────────────────────────────────────────┘
                           ▲
@@ -61,15 +61,15 @@ private security state see `SERVER_LOG.md` (gitignored).
    LAN/Tailscale ranges — never exposed through the tunnel.
 
 ### Public hostnames (in the tunnel)
-`chat`→open-webui · `git`→gitea · `media`→jellyfin · `storage`→minio console ·
+`chat`→open-webui · `git`→gitea · `media`→jellyfin ·
 `search`→searxng · `jupyter`→jupyter-lab · `port`→portainer · `monitor`→netdata ·
 `www`→homepage · `arijitroy.com` (apex)→homepage
 
 ### Caddy-only / not public
 `ollama` (Tailscale-only) · `pipes` (pipelines) · `comfy` (ComfyUI image/video gen)
 
-> ⚠️ Docker-published ports **bypass ufw**. Only 9000 (MinIO S3) and 11434 (Ollama)
-> are published — kept for raw-IP LAN clients — plus Netdata's 19999 (host network).
+> ⚠️ Docker-published ports **bypass ufw**. Only 11434 (Ollama) is
+> published — kept for raw-IP LAN clients — plus Netdata's 19999 (host network).
 > The host must stay behind NAT/the tunnel, not be directly internet-facing.
 > See `SERVER_LOG.md` → Service Exposure Review.
 
@@ -84,7 +84,6 @@ bridge. Driven by the root `Makefile` (`make up/down/update/ps`) with `.env` at 
 |---|---|---|---|---|
 | `infra/` | caddy | `caddy:2-alpine` | 80, 443 | Reverse proxy, internal TLS |
 | | cloudflared | `cloudflare/cloudflared` | — | Public access tunnel |
-| | minio | `minio/minio` (pinned) | 9000 | S3 object storage + console |
 | | portainer | `portainer-ce` (pinned) | — | Docker web UI (holds docker.sock) |
 | `ai/` | ollama | `ollama/ollama:rocm` | 11434 | Local LLM inference (GPU) |
 | | comfyui | `yanwk/comfyui-boot:rocm` | — | Image + video generation (GPU). **Opt-in** (`profiles: [comfy]`) — parked on thermals, skipped by `make up` |
@@ -102,8 +101,8 @@ bridge. Driven by the root `Makefile` (`make up/down/update/ps`) with `.env` at 
 | `monitoring/` | netdata | `netdata/netdata` | 19999 (host net) | System + container metrics |
 | `homepage/` | homepage | `httpd:alpine` | — (internal) | Personal website (arijitroy.com) + `/lab.html` dashboard |
 
-Only two services publish host ports, both for raw-IP LAN clients: **9000** (MinIO S3
-API — `auto_ingestor.py`) and **11434** (Ollama — VS Code Continue). Everything else
+Only one service publishes a host port, for raw-IP LAN clients: **11434** (Ollama —
+VS Code Continue). MinIO (9000) was removed 2026-12-01. Everything else
 is reachable solely through Caddy or the tunnel by container name.
 
 > CI note: there is intentionally **no Gitea Actions runner** — Gitea is repo hosting only.
@@ -227,7 +226,7 @@ at the 138 W max).
 /mnt/cloud_storage  (NVMe, 3.7TB)   ← every Docker volume
    ├── ollama_models      jellyfin_config   gitea_data
    ├── webui_data         pipelines_data    postgres_data
-   ├── searxng            jupyter_workspace  minio_data
+   ├── searxng            jupyter_workspace
    ├── caddy_data/config  portainer_data    netdata_data/config
    └── media/
 
@@ -243,7 +242,7 @@ at the 138 W max).
 `scripts/backup.sh` (systemd `cloud-backup.timer`, daily 03:00):
 
 1. `pg_dumpall` of Postgres (via local socket — no password needed).
-2. `restic` backup of `gitea_data, webui_data, minio_data, pipelines_data,
+2. `restic` backup of `gitea_data, webui_data, pipelines_data,
    jupyter_workspace, searxng, jellyfin_config, caddy_data` + the dump → **local repo** `/mnt/data_4/restic-repo`.
    `ollama_models` is intentionally not included (large, re-downloadable).
 3. `restic copy` → **offsite** `rclone:gdrive:restic-repo` (Google Drive).
@@ -260,8 +259,8 @@ error — a dead-man's-switch that also catches the timer never firing.
 
 ```
 .env  (repo root, gitignored)
-   │   CF_TUNNEL_TOKEN, MINIO_*, POSTGRES_*, PIPELINES_API_KEY,
-   │   JUPYTER_TOKEN, RESTIC_PASSWORD, MINIO_URL/BUCKET
+   │   CF_TUNNEL_TOKEN, POSTGRES_*, PIPELINES_API_KEY,
+   │   JUPYTER_TOKEN, RESTIC_PASSWORD
    ▼
 docker compose --env-file .env   →   ${VAR} expansion into each service
 ```

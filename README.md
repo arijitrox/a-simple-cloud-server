@@ -14,7 +14,7 @@ Self-hosted homelab stack running on an AMD EPYC 7742 server with 3x RX 6700 XT 
 
 | Directory | Services |
 |-----------|----------|
-| `infra/` | Cloudflared tunnel, Caddy reverse proxy, MinIO, Portainer |
+| `infra/` | Cloudflared tunnel, Caddy reverse proxy, Portainer |
 | `ai/` | Ollama, Open-WebUI, ComfyUI (image/video gen, opt-in `comfy` profile), Pipelines, SearXNG, Redis |
 | `devops/` | Gitea, Postgres |
 | `compute/` | Jupyter Lab (ROCm) |
@@ -68,7 +68,6 @@ The vault syncs to devices via Syncthing; `vault-autocommit.timer` (every 15 min
 
 ## Utilities
 
-- `auto_ingestor.py` — watches a directory and uploads new files to a MinIO bucket. Configure via `MINIO_URL`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, and `MINIO_BUCKET` env vars.
 - `scripts/calculate_pi.py` / `scripts/gpu_pi.py` / `scripts/pytorch_test.py` — CPU/GPU sanity checks.
 - `share_drives.sh` — one-shot Samba setup that exports `/mnt/cloud_storage` and all HDD bays as SMB shares to the LAN. Review before running (see Security notes).
 
@@ -77,9 +76,8 @@ The vault syncs to devices via Syncthing; `vault-autocommit.timer` (every 15 min
 External access is via Cloudflare Tunnel; only the hostnames you register in the tunnel are reachable. Be deliberate about which of these you expose:
 
 - **Portainer** (`port.*`) holds the Docker socket — equivalent to root on the host. Keep it Tailscale-only or behind Cloudflare Access, never an open public hostname.
-- **MinIO console** (`storage.*`) ships with default user `admin`; set a strong `MINIO_ROOT_PASSWORD` and consider a non-default user.
 - **Jupyter** (`jupyter.*`) runs `--allow-root` with the token passed on the command line (visible in `docker inspect`). Gate it behind Access.
 - **Ollama** (`ollama.*`) is already IP-restricted to LAN/Tailscale in the Caddyfile — keep it that way.
-- Docker publishes container ports directly to the host and **bypasses ufw**, so `11434`, `9000/9001`, `8888`, `3000`, etc. are open on all interfaces regardless of the firewall. Ensure the host is not directly internet-facing, or restrict with explicit iptables `DOCKER-USER` rules.
+- Docker publishes container ports directly to the host and **bypasses ufw**, so a port like `11434` is open on all interfaces regardless of the firewall. Ensure the host is not directly internet-facing, or restrict with explicit iptables `DOCKER-USER` rules.
 
 See `SERVER_LOG.md` for the live exposure review and the outstanding credential-rotation task.

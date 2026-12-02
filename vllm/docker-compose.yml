@@ -45,8 +45,8 @@ services:
       - seccomp:unconfined
     shm_size: 4gb
     mem_limit: 64g
-    # No published port. Repo rule: only 9000 (MinIO) and 11434 (Ollama) may
-    # bypass ufw via Docker. Reached as vllm:8000 on cloud-net, or through
+    # No published port. Repo rule: only 11434 (Ollama) may bypass ufw via
+    # Docker. Reached as vllm:8000 on cloud-net, or through
     # Caddy at vllm.arijitroy.com.
     expose:
       - "8000"

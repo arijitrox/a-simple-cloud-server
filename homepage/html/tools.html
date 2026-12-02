@@ -41,10 +41,6 @@
               <a href="https://port.arijitroy.com"><span class="dot"></span>Portainer</a>
             </div>
             <div class="nav-drop-group">
-              <span class="nav-drop-label">Storage</span>
-              <a href="https://storage.arijitroy.com"><span class="dot"></span>MinIO</a>
-            </div>
-            <div class="nav-drop-group">
               <span class="nav-drop-label">Compute</span>
               <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
             </div>
@@ -139,30 +135,6 @@
         <p>Text-to-speech and Whisper speech-to-text, both CPU-side, powering the
         voice controls in the chat UI.</p>
         <span class="card-meta"><code class="svc-host">kokoro:8880 · speaches:8000</code><span class="badge badge-internal">Internal</span></span>
-      </div>
-    </div>
-
-    <!-- Storage -->
-    <div class="sec-head" style="margin-top:3.5rem">
-      <div>
-        <p class="kicker">infra/</p>
-        <h2>Storage</h2>
-      </div>
-    </div>
-    <div class="card-grid">
-      <a class="card svc" href="https://storage.arijitroy.com">
-        <span class="card-icon">🗄️</span>
-        <h3>MinIO</h3>
-        <p>S3-compatible object storage — buckets, policies and the console for the
-        whole estate, with restic snapshots offsite.</p>
-        <span class="card-meta"><code class="svc-host">storage.arijitroy.com</code><span class="badge badge-public">Public</span></span>
-      </a>
-      <div class="card svc svc-internal">
-        <span class="card-icon">🔌</span>
-        <h3>MinIO S3 API</h3>
-        <p>The raw S3 endpoint on the LAN, for ingest scripts and clients that speak
-        the protocol directly.</p>
-        <span class="card-meta"><code class="svc-host">:9000</code><span class="badge badge-lan">LAN / VPN</span></span>
       </div>
     </div>
 

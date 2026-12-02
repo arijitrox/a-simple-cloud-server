@@ -57,7 +57,6 @@ log "Backing up to local repo..."
 restic -r "$LOCAL_REPO" backup \
   /mnt/cloud_storage/gitea_data \
   /mnt/cloud_storage/webui_data \
-  /mnt/cloud_storage/minio_data \
   /mnt/cloud_storage/pipelines_data \
   /mnt/cloud_storage/jupyter_workspace \
   /mnt/cloud_storage/searxng \

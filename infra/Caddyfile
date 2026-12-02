@@ -46,12 +46,6 @@ mcp.arijitroy.com {
     }
 }
 
-# MinIO console
-storage.arijitroy.com {
-    tls internal
-    reverse_proxy minio:9001
-}
-
 # Portainer
 port.arijitroy.com {
     tls internal
