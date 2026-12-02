@@ -80,10 +80,13 @@ services:
       - label:disable
     environment:
       - HSA_OVERRIDE_GFX_VERSION=10.3.0
-      # All 3 cards shared with ollama. --reserve-vram leaves headroom so an
-      # image gen landing on a card that holds an LLM is less likely to OOM;
+      # Thermal fix (2026-12-01): one card only (GPU0 = PCI C3, the coolest),
+      # and VAE decode on the CPU — the decode was the 110 °C junction spike.
+      # GPU0 is also power-capped via rocm-smi (not persistent across reboot).
+      - HIP_VISIBLE_DEVICES=0
+      # --reserve-vram leaves headroom next to ollama on the shared card;
       # split cross-attention trims peak VRAM on the weak-FP16 RX 6700s.
-      - CLI_ARGS=--use-split-cross-attention --reserve-vram 1.0
+      - CLI_ARGS=--use-split-cross-attention --reserve-vram 1.0 --cpu-vae
     volumes:
       - /mnt/cloud_storage/comfyui:/root/ComfyUI/models
       - /mnt/cloud_storage/comfyui_output:/root/ComfyUI/output
