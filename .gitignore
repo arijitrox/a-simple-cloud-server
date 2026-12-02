@@ -28,3 +28,6 @@ homepage/drafts/index-items.html
 homepage/drafts/feed-items.xml
 homepage/drafts/index-home.html.bak
 homepage/drafts/site.css.bak
+
+# local-model blog revision output (review before use)
+homepage/drafts/refined/

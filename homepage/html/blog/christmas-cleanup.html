@@ -69,6 +69,7 @@
 
 <h2>The agent gateway nobody talked to</h2>
 <p>First out was OpenClaw, the AI agent gateway I wrote about <a href="/blog/openclaw.html">back in the summer</a>. Since August I had sent it about fourteen messages. Its three daily jobs posted to Discord, and one of them, a watchlist price check, failed roughly half the time because a five-minute watchdog killed it before it finished. There turned out to be two installations: the container, and a second copy running directly on the host as root. Both are gone.</p>
+<p>The one thing I did use it for was talking to my models from my phone through Discord, so I replaced it with about 250 lines of Python of my own. The bot answers direct messages from my account only, and the model can call three tools: web search through SearXNG, image generation through ComfyUI, and a Python runner. The first version ran that Python inside the bot's own container, and a quick test showed the model's code could reach every other service on the Docker network. Now it runs in a separate container with no network at all, talking to the bot over a Unix socket, with limits on CPU time and memory. One container to keep running instead of two installs and a root daemon.</p>
 
 <h2>Object storage with one test file</h2>
 <p>MinIO held one bucket containing a single 1&nbsp;MB test file from January. The upload script that was supposed to feed it was not running, and its pinned image could no longer be pulled, so it could not even be updated. Removing it also meant one fewer port published on my network.</p>

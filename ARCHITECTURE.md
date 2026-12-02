@@ -89,6 +89,8 @@ bridge. Driven by the root `Makefile` (`make up/down/update/ps`) with `.env` at 
 | | open-webui | `open-webui` (pinned release) | — | Chat UI |
 | | searxng | `searxng/searxng` | — | Private search for RAG |
 | | redis | `redis:8-alpine` | — | SearXNG cache |
+| | discord-bot | `discord-bot:local` (built, `ai/discord-bot/`) | — | DM-only Discord bot → Ollama (`qwen3.8:27b`) with `web_search` (SearXNG), `generate_image` (ComfyUI SDXL) and `run_python` tools. Answers `DISCORD_ALLOWED_USERS` only; outbound websocket, no route |
+| | discord-sandbox | same image, `sandbox.py` | — | Runs `run_python`: `network_mode: none`, Unix socket to the bot, 30 s CPU / 512 MB rlimits, read-only, no caps |
 | | kokoro | `remsky/kokoro-fastapi-cpu` | — | TTS for Open-WebUI (CPU) |
 | | speaches | `speaches-ai/speaches` | — | Whisper STT for Open-WebUI (CPU) |
 | `devops/` | postgres | `postgres:16-alpine` | — (internal) | DB for Open-WebUI |
