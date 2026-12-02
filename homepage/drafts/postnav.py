@@ -10,7 +10,8 @@ for i, (title, fn, _) in enumerate(posts):
     cell = lambda p, cls, lab: f'<a class="{cls}" href="/blog/{p[1]}"><span>{lab}</span>{p[0]}</a>' if p else f'<span class="{cls}"></span>'
     nav = ('<nav class="post-nav" aria-label="More posts">' + cell(prev, "pn-prev", "← Previous") +
            '<a class="pn-all" href="/blog/">All posts</a>' + cell(nxt, "pn-next", "Next →") + '</nav>\n')
-    t = re.sub(r'\n?<nav class="post-nav".*?</nav>\n', "\n", f.read_text(), flags=re.S)
+    t = re.sub(r'[ \t]*<nav class="post-nav".*?</nav>\n', '', f.read_text(), flags=re.S)
+    t = re.sub(r'(\n[ \t]*)+\n  </div>\n</article>', '\n  </div>\n</article>', t)
     t = t.replace("  </div>\n</article>", "    " + nav + "  </div>\n</article>", 1)
     f.write_text(t)
 print("nav on", len(posts))

@@ -1,0 +1,13 @@
+[Unit]
+Description=Obsidian Sync (headless) for the work-laptop copy of the vault
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=arijit
+ExecStart=/home/arijit/.local/bin/ob sync --continuous --path "/srv/vault-cloud/Arijits Notes"
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
