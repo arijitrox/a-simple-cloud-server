@@ -86,11 +86,15 @@ services:
       - HIP_VISIBLE_DEVICES=0
       # --reserve-vram leaves headroom next to ollama on the shared card;
       # split cross-attention trims peak VRAM on the weak-FP16 RX 6700s.
-      - CLI_ARGS=--use-split-cross-attention --reserve-vram 1.0 --cpu-vae
+      # --disable-smart-memory: move SDXL off GPU0 after each job, so ollama
+      # reloads into a clean card (shared-card loads page-faulted, 2026-12-01).
+      - CLI_ARGS=--use-split-cross-attention --reserve-vram 1.0 --cpu-vae --disable-smart-memory
     volumes:
       - /mnt/cloud_storage/comfyui:/root/ComfyUI/models
       - /mnt/cloud_storage/comfyui_output:/root/ComfyUI/output
       - /mnt/cloud_storage/comfyui_user:/root/ComfyUI/user
+      # Unloads ollama before each job (see the file's docstring)
+      - ./comfyui/ollama_unload:/root/ComfyUI/custom_nodes/ollama_unload:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8188/system_stats >/dev/null 2>&1 || exit 1"]
       interval: 30s
