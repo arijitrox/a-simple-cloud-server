@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/six-stacks.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -66,22 +65,30 @@
     <p class="post-meta">May 2, 2026 · Arijit Roy</p>
 
 <h2>Phase 1: Repo Restructure</h2>
-
-<p>I test GPUs at AMD. Outside of that, I restructured a single <code>docker-compose.yml</code> monolith into six focused stacks to improve structural integrity and reduce coupling.</p>
-
+<p>I took a single <code>docker-compose.yml</code> monolith that was carrying every service in one file and restructured it into six focused stacks – an exercise in improving structural integrity and reducing coupling.</p>
+<p>Rather than crowding everything into a single configuration, each concern is now organised into its own directory:</p>
 <ul>
-    <li><code>ai/</code>: ollama, open-webui, pipelines, searxng, redis</li>
-    <li><code>media/</code>: jellyfin</li>
-    <li><code>devops/</code>: gitea, gitea-runner, postgres</li>
-    <li><code>infra/</code>: cloudflared, portainer, minio, caddy</li>
-    <li><code>compute/</code>: jupyter-lab</li>
-    <li><code>monitoring/</code>: netdata</li>
+<li>
+<p><code>ai/</code>: ollama, open-webui, pipelines, searxng, redis</p>
+</li>
+<li>
+<p><code>media/</code>: jellyfin</p>
+</li>
+<li>
+<p><code>devops/</code>: gitea, gitea-runner, postgres</p>
+</li>
+<li>
+<p><code>infra/</code>: cloudflared, portainer, minio, caddy</p>
+</li>
+<li>
+<p><code>compute/</code>: jupyter-lab</p>
+</li>
+<li>
+<p><code>monitoring/</code>: netdata</p>
+</li>
 </ul>
-
-<p>I created a <code>Makefile</code> with targets for <code>up</code>, <code>down</code>, <code>restart</code>, <code>update</code>, and <code>ps</code>. Each stack has its own project name to prevent cross-contamination. All stacks share an explicit external bridge network named <code>cloud-net</code>.</p>
-
-<p>A security fix was applied by removing the Postgres port binding, making it internal only.</p>
-
+<p>Carving up the file is only half the job; keeping the stacks out of each other's way at runtime is the rest. Each stack gets its own project name to prevent cross-contamination between neighbours, though all of them still meet on an explicit external bridge network named <code>cloud-net</code>. As part of tidying up those boundaries, I also applied a security fix to Postgres, removing its port binding altogether in favour of internal-only access.</p>
+<p>Of course, trading one monolith for a collection of directories is hardly a bargain if managing them turns into repetitive <code>docker compose</code> boilerplate. To centralise control without undoing the separation, I wrote a <code>Makefile</code> with targets for <code>up</code>, <code>down</code>, <code>restart</code>, <code>update</code> and <code>ps</code>. Under the bonnet, a small <code>compose</code> definition wires in the shared <code>.env</code> file at the repo root alongside each stack's project name. Running <code>up</code> ensures <code>cloud-net</code> exists before bringing the stacks online in sequence from <code>infra</code> onwards, whilst <code>down</code> unwinds them in reverse order so <code>infra</code> goes out last:</p>
 <pre><code>REPO_ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 ENV_FILE  := $(REPO_ROOT).env
 
@@ -122,8 +129,7 @@ restart: down up
 # Records a pre-update image manifest (rollback reference) and prunes old layers
 update:
 	@mkdir -p $(REPO_ROOT).image-manifests</code></pre>
-
-<p>I created a <code>cloud-stack.service</code> systemd unit for auto-start on reboot. This service is not yet installed.</p>
+<p>To round out Phase 1, I created a <code>cloud-stack.service</code> systemd unit to handle auto-start on reboot. Naturally, the service isn't actually installed yet – writing the unit file and putting it in charge of a reboot are two quite separate milestones.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/auto-ingestor.html"><span>← Previous</span>Shipping files from my gaming PC to S3 at home</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/going-public.html"><span>Next →</span>Preparing a private repo to go public</a></nav>
   </div>
 </article>
@@ -136,7 +142,6 @@ update:
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

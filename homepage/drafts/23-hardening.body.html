@@ -1,25 +1,31 @@
-<p>The backup system hadn’t actually written data off-site since May 1. The plan was to harden the stack and verify every layer, ensuring that if something fails, it fails loudly rather than silently.</p>
-
+<p>My backup system hadn’t actually written data off-site since 1 May – which, given I initialised the repository on 1 May, meant off-site copies had never worked. Local snapshots were fine, while remote copies on Google Drive failed in silence. My plan was to harden the stack, verify every layer, and ensure anything that fails does so loudly rather than silently.</p>
 <h2>The Backup Bug</h2>
-<p>A silent failure existed in the off-site backup pipeline. Local snapshots were fine, but remote copies on Google Drive hadn’t happened since the repository was initialized May 1. Two issues caused this:</p>
+<p>Two faults in the off-site backup pipeline caused that silent failure:</p>
 <ul>
-    <li><strong>Gitea Dump Truncation</strong>: A Gitea database dump piped through Docker’s standard output arrived as a 1KB file with no actual data inside. The fix required dumping to a file within the container and copying it out, aborting if the size was under 64K.</li>
-    <li><strong>Restic Flag Mismatch</strong>: The backup script used pre-0.14 flags for remote repository copies that were incompatible with restic 0.17. This meant off-site copies had never worked.</li>
+<li>
+<p><strong>Gitea Dump Truncation:</strong> Piping a Gitea database dump through Docker’s standard output produced a 1KB file with no actual data inside. I reworked it to dump to a file within the container, copy it out, and abort if the size is under 64K.</p>
+</li>
+<li>
+<p><strong>Restic Flag Mismatch:</strong> My backup script passed pre-0.14 flags for remote repository copies to <code>restic</code> 0.17, an incompatibility ensuring off-site copies never worked.</p>
+</li>
 </ul>
-<p>The fix introduced a dead-man’s switch: if the backup job fails, it pings a health check URL that marks the system as down. The first run after the fix hit a rate limit from Google Drive and failed loudly, exactly as designed. A subsequent run resumed successfully, verifying 14.96 GiB of data across three snapshots on the remote.</p>
-
+<p>To catch future failures, I introduced a dead-man’s switch: if the backup job fails, it pings a health check URL marking the system as down. The first run after the fix hit a rate limit from Google Drive and failed loudly, exactly as designed – proving the alarm worked before the backup did. A subsequent run resumed successfully, verifying 14.96 GiB of data across three snapshots on the remote.</p>
 <h2>Pinned Images and Health Checks</h2>
-<p>The software stack was relying heavily on mutable tags for critical services like Open WebUI and Gitea.</p>
+<p>Once backups could no longer fail quietly, I turned to the software stack, which relied heavily on mutable tags for critical services like Open WebUI and Gitea:</p>
 <ul>
-    <li><strong>Pinning Versions</strong>: Specific versions were pinned for major containers, including Open WebUI (v0.10.2), Gitea (:1, now 1.26.4), MinIO (exact RELEASE tag), Portainer (2.39.1), and Redis (8-alpine).</li>
-    <li><strong>Health Checks</strong>: Probe-verified health checks were defined for services including Postgres, Gitea, MinIO, Ollama, Open WebUI, Redis, SearXNG, Kokoro, Speaches, and Jellyfin.</li>
-    <li><strong>Memory Limits</strong>: Explicit memory limits were set: Jupyter (16g), Open WebUI/Speaches (8g), Kokoro (4g), and SearXNG/Redis (1g). Ollama was deliberately left unlimited.</li>
+<li>
+<p><strong>Pinning Versions:</strong> Major containers are now pinned to specific versions, including Open WebUI (<code>v0.10.2</code>), Gitea (<code>:1</code>, now <code>1.26.4</code>), MinIO (exact <code>RELEASE</code> tag), Portainer (<code>2.39.1</code>), and Redis (<code>8-alpine</code>).</p>
+</li>
+<li>
+<p><strong>Health Checks:</strong> I defined probe-verified health checks for services including Postgres, Gitea, MinIO, Ollama, Open WebUI, Redis, SearXNG, Kokoro, Speaches, and Jellyfin.</p>
+</li>
+<li>
+<p><strong>Memory Limits:</strong> Explicit memory limits now bound Jupyter (<code>16g</code>), Open WebUI/Speaches (<code>8g</code>), Kokoro (<code>4g</code>), and SearXNG/Redis (<code>1g</code>), while I deliberately left Ollama unlimited.</p>
+</li>
 </ul>
-
 <h2>Fewer Published Ports</h2>
-<p>Docker port publishes bypass UFW. Since both Caddy and Cloudflare Tunnel reach services over the internal Docker network by name, most host-published mappings served nothing.</p>
-<p>The fix was to remove unnecessary host-published ports from Open WebUI, SearXNG, Kokoro, Speaches, Pipelines, OpenClaw Gateway, Gitea (3001+2222), Jupyter, Jellyfin, MinIO console (9001), and Portainer (9443/9002).</p>
-<p>Only two ports remain exposed for raw-IP LAN clients: Ollama on port 11434 (for VS Code Continue) and MinIO S3 API on port 9000 (for auto_ingestor.py). All Caddy routes and the public tunnel path were verified live after each stack was recreated.</p>
-
+<p>Network exposure needed a similar tidy-up. Docker port publishes bypass UFW, and since both Caddy and Cloudflare Tunnel already reach services over the internal Docker network by name, most of my host-published mappings served nothing.</p>
+<p>I removed those unnecessary host-published ports from Open WebUI, SearXNG, Kokoro, Speaches, Pipelines, OpenClaw Gateway, Gitea (<code>3001+2222</code>), Jupyter, Jellyfin, the MinIO console (<code>9001</code>), and Portainer (<code>9443/9002</code>).</p>
+<p>Only two ports remain exposed for raw-IP LAN clients: Ollama on port <code>11434</code> (for VS Code Continue) and the MinIO S3 API on port <code>9000</code> (for <code>auto_ingestor.py</code>). After recreating each stack, I verified all Caddy routes and the public tunnel path live.</p>
 <h2>The Result</h2>
-<p>The improvement plan document has been deleted, as all items are complete and verified in git history. The system is now more resilient: backups happen off-site, services fail loudly when they break via dead-man’s switch pings, memory usage is bounded, and network exposure is reduced.</p>
+<p>With all items complete and verified in <code>git</code> history, I deleted the improvement plan document itself. That leaves a more resilient system: backups happen off-site, memory usage is bounded, network exposure is reduced, and when services break, they fail loudly via dead-man’s switch pings.</p>

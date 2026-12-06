@@ -1,42 +1,30 @@
-<p>A support list tells you what a vendor tests and stands behind. It does not, on its own, tell you what a piece of silicon can still do.</p>
-
+<p>A support list tells you what a vendor tests and stands behind. On its own, it does not tell you what a piece of silicon can still do.</p>
 <h2>The "Unsupported" Reality</h2>
-
-<p>My homelab runs on three Radeon RX 6700 XTs. For those who have spent time in the AMD documentation trenches, you know exactly what this implies: Navi 22 silicon, identified as <code>gfx1031</code>. It is RDNA2 architecture. And here is the problem: ROCm 7 has officially dropped support for the Navi 2x series. The official stance is clear. These cards are no longer on the supported list. If you only go by the documentation, you would assume these cards are done with ROCm.</p>
-
-<p>I found myself in an awkward position between my professional life and my personal one. By day, I validate GPUs at AMD. My job involves measuring exactly what silicon can do before it ships. I spend hours ensuring that a kernel runs correctly, not just that the card enumerates on the system bus. This dual perspective means I have little patience for "it works" claims based solely on successful device detection. In my line of work, if it does not compute correctly under load, it is broken. Period.</p>
-
-<p>I did not want to trust forum posts or vague GitHub issues that suggested a workaround might exist. I wanted proof. So I took the standard <code>rocm/pytorch</code> image, targeting Torch 2.10 and ROCm 7.2, and applied the environment variable override.</p>
-
+<p>That distinction left me in an awkward position between my professional life and my personal one. By day, I validate GPUs, measuring precisely what silicon can do before it ships. I spend hours ensuring that a kernel runs properly – not merely that a card enumerates on the system bus. That dual perspective leaves me with little patience for "it works" claims built solely on successful device detection. In my line of work, if silicon does not compute correctly under load, it is broken.</p>
+<p>Meanwhile, my homelab runs on three Radeon RX 6700 XTs. Anyone who has spent time in the AMD documentation trenches knows what that implies: Navi 22 silicon, identified as <code>gfx1031</code>, built on RDNA2 architecture. Here lies the problem: ROCm 7 has officially dropped support for the Navi 2x series. Going strictly by the documentation, these cards are off the supported list and finished with ROCm.</p>
+<p>Forum posts and vague GitHub issues suggested a workaround might exist, though I had no interest in taking them on trust. I wanted proof. So I took the standard <code>rocm/pytorch</code> image – targeting Torch 2.10 and ROCm 7.2 – and put the environment variable override to the test.</p>
 <h2>The Override Trick</h2>
-
-<p>The mechanism is deceptively simple. You set an environment variable: <code>HSA_OVERRIDE_GFX_VERSION=10.3.0</code>.</p>
-
-<dl>
-    <dt><code>HSA_OVERRIDE_GFX_VERSION=10.3.0</code></dt>
-    <dd>This tells the ROCm runtime to treat your hardware as if it were <code>gfx1030</code>. Since <code>gfx1030</code> is a supported architecture with available kernels, the system believes you have valid RDNA2 silicon that matches its internal libraries.</dd>
-</dl>
-
-<p>I ran this across all three cards. The first test was detection. All three GPUs appeared correctly in PyTorch. But as I mentioned, detection proves nothing. A card can light up and identify itself without being able to do a single useful calculation. So I moved on to real matrix multiplication kernels.</p>
-
-<p>The results were unambiguous. With the override active, Torch detected all three devices and executed actual matmul operations successfully. The errors that plague unsupported architectures did not appear. This was not just an enumeration trick; it was functional computation. Once this baseline was established, I moved to my production stack: Ollama using its ROCm image, and ComfyUI for local generation.</p>
-
-<p>Both now share all three cards. The cards have their problems, mostly thermal and written up separately, but the compute itself has been correct. For consumer parts that are off the official support list, that is a satisfying result.</p>
-
+<p>The mechanism itself is deceptively simple. You set an environment variable:</p>
+<pre><code>HSA_OVERRIDE_GFX_VERSION=10.3.0
+</code></pre>
+<p>This tells the ROCm runtime to treat your hardware as <code>gfx1030</code>. Since <code>gfx1030</code> remains a supported architecture with available kernels, the system believes it has valid RDNA2 silicon matching its internal libraries.</p>
+<p>I ran this across all three cards, starting with detection. All three GPUs appeared properly in PyTorch. As I said, though, detection proves nothing: a card can light up and identify itself without managing a single useful calculation. The real test meant moving on to matrix multiplication kernels.</p>
+<p>The results were unambiguous. With the override active, Torch not only recognised all three devices, it executed actual <code>matmul</code> operations cleanly. None of the errors that plague unsupported architectures materialised. This was functional computation, not an enumeration trick.</p>
+<p>With that baseline established, I moved on to my production stack: Ollama using its ROCm image, alongside ComfyUI for local generation. Both now share all three cards. They still have their problems – mostly thermal, and written up separately – but the compute itself has remained correct. For consumer parts sitting off the official support list, that is a satisfying result.</p>
 <h2>The Fine Print</h2>
-
-<p>I must be clear about what this override does and, more importantly, what it cannot do. It fakes the architecture string to unlock pre-compiled kernels. It does not change the physical reality of the silicon.</p>
-
+<p>Still, I should be clear about what this override does and, more importantly, what it cannot do. Faking the architecture string unlocks pre-compiled kernels; it does not alter the physical reality of the silicon.</p>
 <ul>
-    <li><strong>No Matrix Cores:</strong> RDNA2 lacks the dedicated matrix cores found in newer architectures (MFMA/WMMA-class instructions). You are relying on general-purpose compute units to perform tensor operations.</li>
-    <li><strong>The Bottleneck Shifts:</strong> Because FP16 matrix throughput is weak without those specific accelerators, prompt processing (prefill) becomes the significant bottleneck. Generating tokens one by one remains acceptable, but ingesting a long context takes considerably longer than it would on hardware with proper tensor acceleration.</li>
-    <li><strong>vLLM Incompatibility:</strong> vLLM is a hard no for this configuration, which gets <a href="/blog/vllm-cpu.html">its own post</a>. The requirements are stricter there, and the override does not bridge that gap.</li>
+<li>
+<p><strong>No Matrix Cores:</strong> RDNA2 lacks the dedicated matrix cores found in newer architectures (MFMA/WMMA-class instructions), leaving you reliant on general-purpose compute units to perform tensor operations.</p>
+</li>
+<li>
+<p><strong>The Bottleneck Shifts:</strong> Because FP16 matrix throughput is weak without those specific accelerators, prompt processing (prefill) becomes the significant bottleneck. Generating tokens one by one remains acceptable, whereas ingesting a long context takes considerably longer than it would on hardware with proper tensor acceleration.</p>
+</li>
+<li>
+<p><strong>vLLM Incompatibility:</strong> vLLM is a hard no for this configuration, which gets <a href="/blog/vllm-cpu.html">its own post</a>. Its requirements are stricter, and the override does not bridge that gap.</p>
+</li>
 </ul>
-
-<p>This distinction matters. If you expect datacentre-grade throughput from gaming cards via an environment variable string, you will be disappointed. But if your goal is to run open-weight LLMs locally with privacy intact, without exposing your thoughts to a black box on the public internet, this setup delivers.</p>
-
+<p>This distinction matters. If you expect datacentre-grade throughput from gaming cards courtesy of an environment variable string, you will be disappointed. If, however, your goal is to run open-weight LLMs locally with privacy intact – without exposing your thoughts to a black box on the public internet – this setup delivers.</p>
 <h2>Honest Takeaway</h2>
-
-<p>The lesson here is not just about one environment variable. It is about verification and expectation management. Verify with real kernels; never trust that "it detects" means "it works." Know precisely what an override can change (access to kernels) and cannot change (physical compute limitations).</p>
-
-<p>Old consumer cards still have useful inference life left in them, as long as you accept that you are off the supported path and do your own verifying. Unsupported means nobody is promising it works, so the testing is your job. For now, my three Navi 22 chips sit humming quietly in the corner, doing exactly what I need them to do.</p>
+<p>Ultimately, the lesson here is about more than one environment variable; it comes down to verification and expectation management. Verify with real kernels, never trust that "it detects" means "it works", and know precisely what an override can change (access to kernels) versus what it cannot (physical compute limitations).</p>
+<p>Old consumer cards still have useful inference life left in them, provided you accept being off the supported path and do your own verifying. Unsupported simply means nobody is promising it works, so the testing is your job. For now, my three Navi 22 chips sit humming quietly in the corner, doing exactly what I need them to do.</p>

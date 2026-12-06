@@ -1,27 +1,14 @@
 <h2>The Problem with Open Ports</h2>
-
-<p>I test GPUs at AMD by day. The industry pushes the narrative that AI is a utility you simply subscribe to, but I found myself increasingly uncomfortable with my thoughts and data traversing public networks to reach a black box. So I built my own.</p>
-
+<p>Across the industry, the prevailing narrative treats AI as a utility you simply subscribe to, yet I grew increasingly uncomfortable with my thoughts and data crossing public networks to reach a black box. So I built my own homelab.</p>
+<p>That solved one problem while raising another: how to reach local services remotely without leaving open ports on my perimeter network.</p>
 <h2>Caddy: The Quiet Gatekeeper</h2>
-
-<p>For a long time, Apache was handling the web traffic. It served only a default page. In late April 2026, I decided to remove it entirely. There is no nostalgia for unused software; if it does not earn its place, it goes.</p>
-
-<p>In its stead arrived Caddy, specifically the <code>caddy:2-alpine</code> image added to my infrastructure stack. The choice was driven by simplicity and one specific feature that changed how I think about security: automatic internal TLS certificates for all subdomains. No manual key management. No certificate renewal scripts failing at 3 AM. Caddy handles it silently in the background, issuing certs as needed.</p>
-
-<p>This allowed me to configure a Cloudflare Tunnel with public hostnames mapped directly to my local services. The mapping is straightforward:</p>
-
-<p>Chat, git, media, object storage, container management and search each got their own subdomain, all routed through the tunnel to Caddy by container name.</p>
-
-<p>The beauty of this setup is the separation of concerns. My router sees no inbound traffic from these services. The tunnel originates from inside my network and pushes data out to Cloudflare’s edge. From the outside world, it looks like I am serving content from a standard CDN.</p>
-
+<p>First came a bit of housekeeping. For a long time, Apache had handled web traffic while serving nothing more than a default page. In late April 2026, I removed it altogether. I hold no nostalgia for unused software; if it does not earn its place, it goes.</p>
+<p>I added Caddy—specifically the <code>caddy:2-alpine</code> image—to my infrastructure stack, favouring its simplicity and one feature that reshaped how I think about security: automatic internal TLS certificates across all subdomains. No manual key management; no certificate renewal scripts failing at 3 AM. Caddy works silently in the background, issuing certs as needed.</p>
+<p>With internal TLS sorted, I configured a Cloudflare Tunnel mapping public hostnames straight to my local services. The mapping is straightforward: chat, git, media, object storage, container management and search each get their own subdomain, all routed through the tunnel to Caddy by container name.</p>
+<p>The quiet beauty of this setup lies in its separation of concerns. My router sees no inbound traffic from these services. Instead, the tunnel originates inside my network and pushes data outward to Cloudflare’s edge; to the outside world, it looks like content served from a standard CDN.</p>
 <h2>Access Control: Beyond Public DNS</h2>
-
-<p>Making services reachable is only half the battle; ensuring that only you can reach them is the other. For sensitive tools like Portainer or MinIO, I did not leave them wide open to the internet. Instead, they sit behind Cloudflare Access self-hosted apps.</p>
-
-<p>This creates a layer of authentication before any request even reaches Caddy. When an unauthenticated user tries to open one of my admin tools, they are redirected to a login page hosted by Cloudflare. Only after successful verification does the tunnel allow the traffic through. It is not perfect security, but it removes the need for complex firewall rules on my router and adds a significant friction point against automated scanning.</p>
-
-<p>I learned some painful lessons during this phase. Deleting a published app route in Cloudflare silently deletes its CNAME record from DNS. I discovered this when cleaning up old routes; suddenly, services were unreachable because the DNS entries had vanished without warning. Re-adding them required care with protocols—using HTTPS for internal redirects where HTTP was expected caused 502 errors that took time to diagnose.</p>
-
+<p>Making services reachable is only half the battle; ensuring that I alone can reach them is the other. Sensitive tools like Portainer or MinIO have no business sitting wide open to the internet, so they sit behind Cloudflare Access self-hosted apps.</p>
+<p>This adds an authentication layer before any request reaches Caddy. When an unauthenticated user tries to open one of my admin tools, they are redirected to a login page hosted by Cloudflare, and only after successful verification does the tunnel allow traffic through. It is not perfect security, yet it spares my router from complex firewall rules and adds significant friction against automated scanning.</p>
+<p>Getting there still taught me some painful lessons. Whilst cleaning up old routes, I suddenly found services unreachable—their DNS entries had vanished without warning. Deleting a published app route in Cloudflare silently removes its DNS CNAME record, a behaviour I realised only after the entries were gone. Re-adding them demanded equal care with protocols: using HTTPS for internal redirects where HTTP was expected triggered 502 errors that took time to diagnose.</p>
 <h2>The Takeaway</h2>
-
-<p>A homelab does not need to be a fortress, but it should not be an open door. By leveraging Caddy’s automatic TLS and Cloudflare Tunnel’s outbound-only connection model, I have achieved remote access with zero exposed ports on my perimeter network.</p>
+<p>With those lessons learnt, the setup settled quietly into place. A homelab need not be a fortress, but it should not be an open door. By pairing Caddy’s automatic TLS with Cloudflare Tunnel’s outbound-only connection model, I now have remote access with zero exposed ports on my perimeter network.</p>

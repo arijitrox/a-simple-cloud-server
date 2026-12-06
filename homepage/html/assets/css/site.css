@@ -613,7 +613,8 @@ a.card:hover { border-color: var(--accent); transform: translateY(-3px); text-de
 
 /* ── Phones: nav on its own row, no hover-only dropdown ── */
 @media (max-width: 640px) {
-  .site-head .wrap { flex-wrap: wrap; row-gap: 0.25rem; }
+  .site-head .wrap { flex-wrap: wrap; row-gap: 0.25rem; height: auto; padding-top: 0.9rem; padding-bottom: 0.35rem; justify-content: center; }
+  .site-head .brand { width: 100%; text-align: center; }
   .site-nav { margin-left: 0; width: 100%; justify-content: space-between; gap: 0; }
   .nav-drop-menu { display: none !important; }
   .nav-drop-toggle svg { display: none; }

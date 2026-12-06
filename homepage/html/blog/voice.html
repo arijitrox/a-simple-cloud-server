@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/voice.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,37 +64,32 @@
     <h1>Giving my local AI a voice</h1>
     <p class="post-meta">July 8, 2026 · Arijit Roy</p>
 
-<p>I test GPUs at AMD. This project focuses on running Open WebUI speech services locally to handle voice synthesis and transcription without sending data across public networks.</p>
-
+<p>I test GPUs, so naturally my local speech stack runs entirely on a CPU. This project runs Open WebUI speech services locally for voice synthesis and transcription without sending data across public networks. Because CTranslate2 and Kokoro have no ROCm path for the RX 6700s, both run as containerised CPU services on an EPYC 7742 server defined in <code>ai/docker-compose.yml</code>.</p>
 <h2>The Voice Engine</h2>
-<p>The setup runs two CPU services because CTranslate2/Kokoro have no ROCm path for the RX 6700s. Both run on an EPYC 7742 server defined in <code>ai/docker-compose.yml</code>.</p>
-
 <h3>TTS: Kokoro</h3>
-<p>The Text-to-Speech service uses the container image <code>ghcr.io/remsky/kokoro-fastapi-cpu</code>. It runs on port 8880. Open WebUI is configured to treat this as an OpenAI-compatible endpoint by setting <code>AUDIO_TTS_ENGINE=openai</code> and pointing it to <code>http://kokoro:8880/v1</code>. The voice selected is <code>af_sky</code>.</p>
-
+<p>For Text-to-Speech, I run the container image <code>ghcr.io/remsky/kokoro-fastapi-cpu</code> on port <code>8880</code> with the <code>af_sky</code> voice. Setting <code>AUDIO_TTS_ENGINE=openai</code> and pointing Open WebUI at <code>http://kokoro:8880/v1</code> configures it to treat Kokoro as an OpenAI-compatible endpoint.</p>
 <h3>STT: Speaches</h3>
-<p>The Speech-to-Text service uses the container image <code>ghcr.io/speaches-ai/speaches:latest-cpu</code>. It exposes an OpenAI-compatible transcription endpoint on port 8000. The default model is <code>deepdml/faster-whisper-large-v3-turbo-ct2</code>.</p>
-<p>I chose this over smaller models because the <code>small</code> version hallucinates "wait wait…" loops on quiet audio, which makes it unsuitable for real recordings. The environment variables set are <code>WHISPER__CPU_THREADS=4</code> and <code>WHISPER__NUM_WORKERS=8</code>.</p>
-
+<p>Speech-to-Text uses the container image <code>ghcr.io/speaches-ai/speaches:latest-cpu</code>, exposing an OpenAI-compatible transcription endpoint on port <code>8000</code> with the environment variables <code>WHISPER__CPU_THREADS=4</code> and <code>WHISPER__NUM_WORKERS=8</code>. Model behaviour mattered here: I chose <code>deepdml/faster-whisper-large-v3-turbo-ct2</code> as the default in favour of smaller models because the small version hallucinates <code>"wait wait…"</code> loops on quiet audio, making it unsuitable for real recordings.</p>
 <h2>The Deployment Gotchas</h2>
-<p>If you are deploying Speaches, be prepared for two specific friction points.</p>
+<p>I hit two specific friction points deploying Speaches:</p>
 <ul>
-<li><strong>File Permissions:</strong> The container runs as uid 1000 (ubuntu), but the bind mount <code>/mnt/cloud_storage/speaches_cache</code> is created root-owned. To fix this without host sudo, execute a command inside the running container as root to correct ownership of the Hugging Face cache directory:
-<pre><code>docker exec -u 0 speaches chown -R 1000:1000 /home/ubuntu/.cache/huggingface</code></pre></li>
-<li><strong>Model Download:</strong> Models are not auto-downloaded on the first transcribe. The environment variable <code>WHISPER__MODEL</code> only sets the default ID; it does not trigger a download. You must explicitly pull the model via its API endpoint:
+<li>
+<p><strong>File permissions:</strong> The container runs as <code>uid 1000</code> (<code>ubuntu</code>), whilst the bind mount <code>/mnt/cloud_storage/speaches_cache</code> is created <code>root</code>-owned. To avoid host <code>sudo</code>, I fixed ownership of the Hugging Face cache directory as <code>root</code> inside the running container:</p>
+<pre><code>docker exec -u 0 speaches chown -R 1000:1000 /home/ubuntu/.cache/huggingface</code></pre>
+</li>
+<li>
+<p><strong>Model download:</strong> Models do not auto-download on the first transcribe. The <code>WHISPER__MODEL</code> environment variable only sets the default ID without triggering a download, so models must be pulled explicitly via the API endpoint:</p>
 <pre><code>curl -X POST http://localhost:8000/v1/models/Systran/faster-whisper-small</code></pre>
-Once pulled, the model persists in the volume across restarts.</li>
+<p>Once pulled, the model persists in the volume across restarts.</p>
+</li>
 </ul>
-
 <h2>Hacking Speed with Parallelism</h2>
-<p>Raising <code>WHISPER__CPU_THREADS</code> does not speed up a single file. Whisper decode is autoregressive and sequential, staying on approximately one core regardless of thread count.</p>
-<p>The real performance gain comes from data parallelism. Split long files using ffmpeg with the command arguments <code>-f segment -segment_time 590 -c copy</code>. Then fire chunks concurrently against Speaches using <code>xargs -P 8</code>.</p>
-<p>This approach confirmed parallel processing, with CPU usage hitting approximately 23 cores (2300%). A 2-hour-and-37-minute m4a file transcribed in about 16 minutes using the turbo model. For comparison, the small model handled it in about 8 minutes.</p>
-<p>The final step is stitching these per-chunk <code>.txt</code> files together in sorted order.</p>
-
+<p>Long files quickly exposed a bottleneck. Raising <code>WHISPER__CPU_THREADS</code> does not speed up a single file: Whisper decode is autoregressive and sequential, staying on approximately one core regardless of thread count.</p>
+<p>The real performance gain comes from data parallelism—parallelising across chunks. I split long files using <code>ffmpeg</code> with the command arguments <code>-f segment -segment_time 590 -c copy</code>, fire the chunks concurrently against Speaches via <code>xargs -P 8</code>, and finish by stitching the per-chunk <code>.txt</code> files together in sorted order.</p>
+<p>That confirmed parallel processing, pushing CPU usage to approximately 23 cores (<code>2300%</code>). A 2-hour-and-37-minute <code>m4a</code> file transcribed in about 16 minutes using the <code>turbo</code> model; for comparison, the <code>small</code> model handled it in about 8 minutes.</p>
 <h2>Browser and Phone Access</h2>
-<p>The browser/Cloudflare path cannot handle big files due to a 100 MB limit and 100-second timeout. Transcribe server-side from the <code>NVMe_Cloud</code> share (<code>/mnt/cloud_storage</code>) instead.</p>
-<p>Open WebUI is exposed via the Cloudflare tunnel defined in <code>infra/docker-compose.yml</code>. HTTPS enables browser microphone access. A verified round-trip test showed that a Kokoro TTS clip fed into Speaches produced an exact transcript.</p>
+<p>I expose Open WebUI via the Cloudflare tunnel defined in <code>infra/docker-compose.yml</code>, where HTTPS enables browser microphone access. Because a 100 MB limit and 100-second timeout rule out big files over the browser/Cloudflare path, I transcribe those server-side from the <code>NVMe_Cloud</code> share (<code>/mnt/cloud_storage</code>) instead.</p>
+<p>A verified round-trip test closed the loop: feeding a Kokoro TTS clip into Speaches produced an exact transcript—proof that, on a GPU tester's server, the CPUs handle the conversation just fine.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/no-open-ports.html"><span>← Previous</span>A homelab with no open ports</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/photography-pipeline.html"><span>Next →</span>How my photos get from Flickr to this site</a></nav>
   </div>
 </article>
@@ -108,7 +102,6 @@ Once pulled, the model persists in the volume across restarts.</li>
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

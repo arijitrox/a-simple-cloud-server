@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/day-one.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -66,25 +65,17 @@
     <p class="post-meta">February 5, 2026 · Arijit Roy</p>
 
 <h2>Verifying GPU Connectivity</h2>
-<p>The initial test was deceptively simple: <code>pytorch_test.py</code>. The script’s job was not to solve problems but simply to introduce itself and the hardware. It printed its own version number, checked if ROCm was available, and then listed every GPU it could detect.</p>
-
-<p>I test GPUs at AMD. In this context, a silent omission in device detection means wasted resources. The script went further than just listing names. It attempted what I call "The Matrix Test." This involved generating two random matrices, each with dimensions of 10,000 by 10,000, pushing them onto the GPU memory via <code>.cuda()</code>, and performing a matrix multiplication.</p>
-
-<p>If this succeeds without throwing an exception, it proves that data can be moved to VRAM, processed by the compute units, and returned to host memory without error. It is not a benchmark of speed; it is a binary check for sanity. Success meant I could stop worrying about driver mapping errors and start thinking about actual workloads.</p>
-
+<p>In GPU testing, a silent omission in device detection means wasted resources. Before asking a server to handle actual workloads, I needed to confirm that the software and hardware were at least on speaking terms.</p>
+<p>That was the brief for <code>pytorch_test.py</code>. Deceptively simple, the script was not there to solve problems, merely to introduce itself and the hardware: printing its own version number, checking whether ROCm was available, and listing every GPU it could detect.</p>
+<p>Polite introductions only prove so much, so the script went further with what I call "The Matrix Test": generating two random 10,000-by-10,000 matrices, pushing them onto GPU memory via <code>.cuda()</code>, and performing a matrix multiplication. This is not a benchmark of speed; it is a binary check for sanity. Succeeding without throwing an exception proves that data can move to VRAM, be processed by the compute units, and return to host memory without error. With that passed, I could stop worrying about driver mapping errors.</p>
 <h2>Stress Testing with Monte Carlo Pi</h2>
-<p>The next step was to put some load on the system using <code>gpu_pi.py</code>. Calculating pi via Monte Carlo simulation serves as a stress test for GPU random number generation and vectorized math. The script was configured to run one billion samples.</p>
-
-<p>The challenge with such a sample size is memory management. You cannot simply generate a tensor of one billion floats in one go; you will exhaust your VRAM before the calculation begins. The solution, implemented in the script, was batching. By processing the samples in chunks of 100 million at a time, each batch required roughly 800 MB of memory.</p>
-
-<p>The logic for each batch is straightforward but computationally intensive on the GPU side. Random x and y coordinates are generated directly on the device using <code>torch.rand</code>. Then, a vectorized operation checks if $x^2 + y^2 \le 1$. This condition determines whether a point lies within the circle. The sum of these boolean values is accumulated across all batches to estimate pi based on the ratio of points inside the circle to total points.</p>
-
-<p>I ran the script, and for several minutes, I watched the terminal output confirm that the engine was engaged. It reported the GPU name, confirmed the count, and began processing the first batch. There were no errors. No "out of memory" exceptions. Just steady progress through the batches.</p>
-
+<p>Passing a single sanity check is one thing; sustained load is another. Next up was <code>gpu_pi.py</code>, which calculates pi via a Monte Carlo simulation—a tidy way to stress GPU random number generation and vectorised maths across one billion samples.</p>
+<p>At that scale, memory management is the immediate trap. Try to generate a tensor of one billion floats in one go and you will exhaust your VRAM before the calculation even begins. The script sidesteps this through batching: by processing the samples in chunks of 100 million at a time, each batch requires a far more civilised footprint of roughly 800 MB of memory.</p>
+<p>Within each batch, the logic is straightforward yet computationally intensive on the GPU side. Random x and y coordinates are generated directly on the device using <code>torch.rand</code>, and a vectorised operation checks whether <code>x² + y² ≤ 1</code> to see if each point lies within the circle. Accumulating the sum of those boolean values across all batches estimates pi from the ratio of points inside the circle to total points.</p>
+<p>I ran the script to see how the hardware held up, spending several minutes watching the terminal output confirm that the engine was engaged. It reported the GPU name, confirmed the count, and began processing the first batch. No errors surfaced, and no "out of memory" exceptions cut the run short—just steady, uneventful progress through the batches.</p>
 <h2>Foundation for Future Work</h2>
-<p>This exercise accomplished two things. First, it validated that PyTorch could see the GPUs and utilize them for computation under ROCm. Second, it established a baseline of stability. The server had been up long enough to run this without crashing.</p>
-
-<p>The path from "can this card do matrix multiplication?" to serving models is long. It involves configuring shared drives and ensuring connections are stable. But every complex system must start with the basics.</p>
+<p>Between them, the two scripts settled two questions. First, they validated that PyTorch could see the GPUs and utilise them for computation under ROCm. Second, they established a baseline of stability: the server had stayed up long enough to finish the run without crashing.</p>
+<p>The road from "can this card do matrix multiplication?" to actually serving models is a long one, with shared drives still to configure and connections to keep stable. Even so, every complex system has to start with the basics.</p>
     <nav class="post-nav" aria-label="More posts"><span class="pn-prev"></span><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/auto-ingestor.html"><span>Next →</span>Shipping files from my gaming PC to S3 at home</a></nav>
   </div>
 </article>
@@ -97,7 +88,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

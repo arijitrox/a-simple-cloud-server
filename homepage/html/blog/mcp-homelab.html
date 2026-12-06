@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/mcp-homelab.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,43 +64,27 @@
     <h1>Giving Claude safe access to my homelab</h1>
     <p class="post-meta">November 7, 2026 · Arijit Roy</p>
 
-<p>There is a specific kind of anxiety that comes from giving an AI assistant keys to your house. Not the dramatic, movie-style fear, but the quiet, technical dread of wondering if you have left a window open while going out for milk. In October 2026, I decided it was time to stop fearing this and start engineering against it. The goal was simple: allow Claude Code on my server and the Claude app on my phone to interact with my local AI homelab without handing them the keys to the entire kingdom.</p>
-
-<p>The result is a Model Context Protocol (MCP) server, written in Python using the mcp SDK 2.x. It acts as a bridge between the conversational interface and the heavy lifting hardware I have described before: that humming EPYC box with its three Radeon RX 6700 XTs. The premise of MCP is to provide standardized tools for models to call. For me, this meant defining exactly what "calling" looks like in my environment.</p>
-
+<p>Handing an AI assistant the keys to your house brings a particular kind of anxiety. Not dramatic, movie-style fear, just the quiet, technical dread of wondering, while you are out for milk, whether you have left a window open. In October 2026, I decided it was time to stop fearing that open window and start engineering against it. My goal was straightforward: let Claude Code on my server and the Claude app on my phone work with my local AI homelab, without handing them the keys to the entire kingdom.</p>
+<p>The bridge between them is a Model Context Protocol (MCP) server, written in Python using the mcp SDK 2.x. On one side sits the conversational interface; on the other sits the heavy-lifting hardware I have described before – that humming EPYC box with its three Radeon RX 6700 XTs. MCP is built on a simple premise: give models standardised tools to call. In my environment, the real work was deciding what "calling" ought to be allowed to look like.</p>
 <h2>The Tools</h2>
-
-<p>I did not build a kitchen sink. I built a specific set of capabilities that align with how I actually use the system. The server exposes <code>list_models</code>, which simply tells the assistant what is available on Ollama. There is <code>ask_model</code>, which routes prompts to my local open-weight models for bulk drafting or summarization, saving paid tokens from being wasted on tasks that do not require frontier intelligence.</p>
-
-<p>Beyond text generation, I integrated other services in the stack. The <code>embed</code> tool handles vector embeddings, while <code>transcribe</code> uses faster-whisper to turn audio into text. For output, there is a <code>speak</code> tool powered by Kokoro TTS. A read-only <code>server_status</code> endpoint allows the assistant to check health without risking state changes.</p>
-
-<p>What is missing is just as important as what is present. There are no shell execution tools. No sudo access. No arbitrary file write capabilities. This was a deliberate design choice, not an oversight. By restricting the surface area to specific, defined functions, I ensured that even if the model hallucinated a command or interpreted a prompt maliciously, it had no mechanism by which to execute destructive actions on the host system.</p>
-
+<p>I had no interest in building a kitchen sink, only a tight set of capabilities matched to how I actually use the system. At the core, <code>list_models</code> tells the assistant what is available on Ollama, while <code>ask_model</code> routes prompts to my local open-weight models for bulk drafting or summarisation – saving paid tokens from being spent on tasks that do not require frontier intelligence.</p>
+<p>Around text generation sit the rest of the stack's services. The <code>embed</code> tool handles vector embeddings, while <code>transcribe</code> pairs with faster-whisper to turn audio into text. For output, <code>speak</code> runs through Kokoro TTS, and a read-only <code>server_status</code> endpoint lets the assistant check health without risking state changes.</p>
+<p>What is missing from that list matters just as much as what made the cut. There are no shell execution tools, no sudo access, and no arbitrary file-write capabilities. That was a deliberate design choice, not an oversight. Restricting the surface area to specific, defined functions means that even if a model hallucinates a command or interprets a prompt maliciously, it hits a dead end: there is no mechanism to execute destructive actions on the host system.</p>
+<p>Image generation stayed out of the setup for a more physical reason. My GPUs are quite capable of running Stable Diffusion models, yet thermal management across a dense stack of consumer cards in a home environment remains fragile. Letting an agent trigger heavy GPU workloads without human oversight was a risk I chose not to take, keeping the focus squarely on text processing and data retrieval.</p>
 <h2>The Transport Layer</h2>
-
-<p>MCP supports two primary transports: standard input/output (stdio) and HTTP. For local sessions where Claude Code runs directly on the server, stdio is sufficient and secure because it never leaves the machine. The complexity arises when I want to use my phone.</p>
-
-<p>To make the MCP server reachable from outside the LAN without exposing a raw port, I leveraged the existing infrastructure of Caddy and Cloudflare Tunnel. However, reaching this point required moving away from simple process management. The MCP server runs as a hardened systemd service. It does not run as root. It operates with <code>NoNewPrivileges</code> enabled and has its filesystem access locked down via <code>ProtectSystem=strict</code>. This ensures that if the Python process is compromised, it cannot write to system directories or escalate privileges.</p>
-
-<p>The network topology places this service on the Docker bridge gateway. It is published through Caddy, which then forwards traffic outwards via Cloudflare Tunnel. On the internet-facing side, I enabled Cloudflare Access with managed OAuth and dynamic client registration. The tunnel is outbound-only, so there is no open port on my router, and any request from the internet has to pass authentication at Cloudflare's edge before it is forwarded.</p>
+<p>Keeping the toolset narrow solves only half the problem; the rest is how requests reach it. MCP supports two primary transports: standard input/output (stdio) and HTTP. For local sessions where Claude Code runs directly on the server, stdio is both sufficient and secure because traffic never leaves the machine. Complexity arrives the moment I reach for my phone.</p>
 
 <figure class="flow"><svg viewBox="0 0 600 536" role="img" aria-label="Two ways in, one check that cannot be skipped"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="152.5" y1="78" x2="152.5" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="152.5" y1="190" x2="152.5" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="447.5" y1="78" x2="447.5" y2="231" marker-end="url(#fl-ar)"/><text class="fl-l" x="455.5" y="158.5">skips the edge</text><line class="fl-a" x1="300.0" y1="302" x2="300.0" y2="343" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="414" x2="300.0" y2="455" marker-end="url(#fl-ar)"/><text class="fl-l" x="308.0" y="438.5">valid</text><rect class="fl-box fl-box" x="20" y="10" width="265" height="68" rx="9"/><text class="fl-t" x="152.5" y="39.0" text-anchor="middle">Claude app</text><text class="fl-s" x="152.5" y="59.0" text-anchor="middle">anywhere</text><rect class="fl-box fl-box" x="315" y="10" width="265" height="68" rx="9"/><text class="fl-t" x="447.5" y="49.0" text-anchor="middle">Device on my LAN</text><rect class="fl-box fl-box" x="20" y="122" width="265" height="68" rx="9"/><text class="fl-t" x="152.5" y="151.0" text-anchor="middle">Cloudflare Access</text><text class="fl-s" x="152.5" y="171.0" text-anchor="middle">OAuth, then tunnel</text><rect class="fl-box fl-box" x="110" y="234" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">Caddy</text><text class="fl-s" x="300.0" y="283.0" text-anchor="middle">reverse proxy</text><rect class="fl-box fl-bad" x="110" y="346" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="375.0" text-anchor="middle">MCP service</text><text class="fl-s" x="300.0" y="395.0" text-anchor="middle">verifies Access JWT, fails closed</text><rect class="fl-box fl-ok" x="110" y="458" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="487.0" text-anchor="middle">Fixed tools only</text><text class="fl-s" x="300.0" y="507.0" text-anchor="middle">no shell, every call logged</text></svg><figcaption>Two ways in, one check that cannot be skipped</figcaption></figure>
 
+<p>Making the MCP server reachable from outside the LAN without exposing a raw port meant building on my existing Caddy and Cloudflare Tunnel infrastructure – and moving away from simple process management first. On the host, the MCP server runs as a hardened systemd service rather than root, with <code>NoNewPrivileges</code> enabled and filesystem access locked down via <code>ProtectSystem=strict</code>. Even if the Python process were compromised, it could neither write to system directories nor escalate privileges.</p>
+<p>In the network topology, that service sits on the Docker bridge gateway and is published through Caddy, which forwards traffic outwards via Cloudflare Tunnel. Because the tunnel is outbound-only, there is no open port on my router. On the internet-facing side, Cloudflare Access handles entry with managed OAuth and dynamic client registration, forcing every request from the internet to pass authentication at Cloudflare's edge before it is forwarded.</p>
 <h2>The Edge Is Not Enough</h2>
-
-<p>This is where most people stop, assuming that because Cloudflare Access sits in front of Caddy, they are safe. I disagree. My homelab is on a Local Area Network. Anyone connected to my Wi-Fi can reach the internal IP address of Caddy directly, bypassing the tunnel entirely. If I relied solely on Cloudflare’s edge authentication for security within my own LAN, I would be leaving a backdoor wide open.</p>
-
-<p>The solution was defense in depth. The MCP service itself verifies every single incoming request. It validates the JWT token provided by Cloudflare Access against team certificates. It checks the audience claim and ensures the email address is on an allow-list. If this verification fails, or if my configuration file for these checks is empty, the server does not default to "allow." It fails closed. Every tool call that passes this gate is logged with the caller’s identity.</p>
-
-<p>I deliberately excluded image generation tools from this setup. While I have GPUs capable of running Stable Diffusion models, thermal management on a dense consumer card stack in a home environment remains fragile. Introducing an agent that might trigger heavy GPU workloads without human oversight was a risk I chose not to take. The focus remained on text processing and data retrieval.</p>
-
+<p>This is where most people stop, assuming that putting Cloudflare Access in front of Caddy makes them safe. I disagree. My homelab lives on a Local Area Network, where anyone connected to my Wi-Fi can reach Caddy's internal IP address directly and bypass the tunnel altogether. Relying solely on Cloudflare's edge authentication for security within my own LAN would leave a backdoor wide open.</p>
+<p>Closing it required defence in depth. Rather than taking the network path on trust, the MCP service verifies every single incoming request itself. It validates the JWT token provided by Cloudflare Access against team certificates, checks the audience claim, and confirms that the email address sits on an allow-list. Should verification fail – or should my configuration file for those checks be empty – the server never defaults to "allow". It fails closed, and every tool call that clears the gate is logged with the caller's identity.</p>
 <h2>A Note on Least Privilege</h2>
-
-<p>The lessons from building this system are applicable far beyond homelabs. First, assume the agent is compromised or simply wrong; design for least privilege by default. Second, never trust a single layer of security if you control multiple layers. Verifying identity at the application level provides resilience against network misconfigurations and internal threats that edge proxies cannot see.</p>
-
-<p>Finally, log everything. When an AI agent interacts with your data, auditability is not a luxury; it is a requirement for trust. I can now look back through my logs to see exactly what Claude asked of my server, who authorized it, and when it happened. It turns the black box into a glass one.</p>
-
-<p>By day I test GPUs. At home, I spend a surprising amount of time deciding what an AI is not allowed to do with three of them. There is a satisfaction in knowing exactly where the boundaries are, because I drew them in code and not in a prompt.</p>
+<p>The lessons from building this system carry well beyond homelabs. First, assume the agent is compromised or simply wrong, and design for least privilege by default. Second, never trust a single layer of security when you control multiple layers; verifying identity at the application level builds resilience against network misconfigurations and internal threats that edge proxies cannot see.</p>
+<p>Finally, log everything. Once an AI agent interacts with your data, auditability is not a luxury – it is a requirement for trust. I can look back through my logs to see precisely what Claude asked of my server, who authorised it, and when it happened, turning the black box into a glass one.</p>
+<p>By day, I test GPUs. At home, I spend a surprising amount of time deciding what an AI is not allowed to do with three of them. There is a quiet satisfaction in knowing precisely where the boundaries lie – because I drew them in code, not in a prompt.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/thermal-shutdown.html"><span>← Previous</span>One SDXL image hit 110 °C</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/secret-leak.html"><span>Next →</span>I leaked my secrets to GitHub. Here is the cleanup</a></nav>
   </div>
 </article>
@@ -114,7 +97,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

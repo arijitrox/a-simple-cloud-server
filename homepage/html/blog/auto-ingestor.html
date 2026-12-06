@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/auto-ingestor.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,20 +64,15 @@
     <h1>Shipping files from my gaming PC to S3 at home</h1>
     <p class="post-meta">February 10, 2026 · Arijit Roy</p>
 
-<p>I test GPUs at AMD. The logs generated during validation are sensitive by nature. They sit on my gaming PC. The problem was simple: these files needed to be safe from accidental deletion or system crashes, but they did not need to live in a public cloud provider’s bucket.</p>
-
-<p>The solution is less about building a data centre than it is about maintaining a small, reliable pipeline. The goal was to ensure that whenever a new log file appeared on the desktop of my gaming machine, it automatically migrated to a private storage instance at home. No manual copying. Just a quiet background process handling the handoff.</p>
-
+<p>Validation generates logs that are sensitive by nature, and they sit on my gaming PC—an awkward arrangement for files that need looking after. Leave them solely on that machine and they are at the mercy of accidental deletion or system crashes, yet they have no need to live in a public cloud provider’s bucket either.</p>
+<p>Resolving that tension had less to do with building a data centre than with maintaining a small, reliable pipeline. Whenever a new log file appeared on the desktop of my gaming machine, I wanted it migrated automatically to a private storage instance at home: no manual copying, just a quiet background process handling the handoff.</p>
 <h2>The Storage Layer</h2>
-<p>I chose MinIO for this task because it speaks the S3 protocol natively but runs as a single binary that I can host on my existing hardware. It acts as a local object store, meaning any tool or script that knows how to talk to AWS S3 can point its endpoint at my home network instead of <code>aws.amazon.com</code>. This keeps the data within the perimeter of my LAN. The bucket is named simply: <code>lab-logs</code>.</p>
-
-<p>The security model here relies on isolation rather than encryption at rest (though that could be added). Because MinIO listens only on the local network interface by default in my setup, and because I do not expose port 9000 to the internet via reverse proxies or tunnels for this specific service, the attack surface is minimal.</p>
-
+<p>For the destination, I chose MinIO. It speaks the S3 protocol natively while running as a single binary that I can host on my existing hardware as a local object store. Any tool or script fluent in AWS S3 can simply point its endpoint at my home network instead of <code>aws.amazon.com</code>, keeping the data within my LAN perimeter inside a bucket named, plainly enough, <code>lab-logs</code>.</p>
+<p>On security, the setup favours isolation over encryption at rest, though encryption could be added. Because MinIO listens only on the local network interface by default in my setup, and because I do not expose port 9000 to the internet via reverse proxies or tunnels for this specific service, the attack surface stays minimal.</p>
 <h2>The Watcher</h2>
-<p>To bridge the gap between a Windows file system event and an S3 upload request, I wrote a small Python script. It relies on two main libraries: <code>boto3</code>, which handles the communication with MinIO using standard AWS SDK methods, and <code>watchdog</code>, which monitors the file system for changes.</p>
-
-<p>The logic is deliberately simple. The script defines a single directory to watch—specifically, a folder on my gaming PC where logs appear. It does not recurse into subdirectories; it watches only that top-level path.</p>
-
+<p>Bridging the gap between a Windows file system event and an S3 upload request took a small Python script built around two main libraries: <code>watchdog</code> to monitor the file system for changes, and <code>boto3</code> to communicate with MinIO using standard AWS SDK methods.</p>
+<p>The watching logic is deliberately simple. The script monitors a single directory—a folder on my gaming PC where logs appear—sticking strictly to that top-level path without recursing into subdirectories.</p>
+<p>The one critical detail surfaces as soon as the handler catches an <code>on_created</code> event. On Windows, newly created files are often locked or still being written by the application that created them; trying to read a file immediately risks a permission error or an incomplete copy. Rather than engineering complex retry logic, I went with a decidedly low-ceremony fix: the script sleeps for one second before attempting the upload.</p>
 <pre><code class="language-python">class LogHandler(FileSystemEventHandler):
     def on_created(self, event):
         # Triggered when a file is created
@@ -87,14 +81,9 @@
             # Wait a second to ensure file write is complete
             time.sleep(1)
             upload_to_minio(event.src_path)</code></pre>
-
-<p>The handler listens for the <code>on_created</code> event. When it fires, there is one critical detail: files on Windows are often locked or still being written by the application that created them. If I tried to read the file immediately after creation, I might get an incomplete copy or a permission error. To handle this without complex retry logic, the script simply sleeps for one second before attempting the upload.</p>
-
 <h2>The Upload Process</h2>
-<p>Once the brief pause has elapsed, the script constructs an S3 client pointed at my local MinIO endpoint. It uses <code>boto3.client('s3', ...)</code>, passing in the custom <code>endpoint_url</code>. This is a key feature of the AWS SDK: it allows you to swap out the remote server for any compatible object store without changing the core logic.</p>
-
-<p>The upload function takes the full path of the new file and extracts just the base name. It then calls <code>s3.upload_file()</code>, specifying the local source, the target bucket (<code>lab-logs</code>), and the key (the filename). If successful, a confirmation message is printed to the console.</p>
-
+<p>Once that brief pause has elapsed, the script constructs an S3 client pointed at my local MinIO endpoint with <code>boto3.client('s3', ...)</code>, passing in a custom <code>endpoint_url</code>. That is a genuinely useful trait of the AWS SDK: you can swap out the remote server for any compatible object store without changing the core logic.</p>
+<p>The upload function takes the full path of the new file, extracts just the base name, and calls <code>s3.upload_file()</code> with the local source, the target bucket (<code>lab-logs</code>), and the filename as the key. When it succeeds, a confirmation message prints to the console—grandly promoting my modest bucket to a "Data Lake" in the output, at least.</p>
 <pre><code class="language-python">def upload_to_minio(file_path):
     s3 = boto3.client('s3',
                       endpoint_url=MINIO_URL,
@@ -107,18 +96,13 @@
         print(f"🚀 Uploading {file_name} to Lake...")
         s3.upload_file(file_path, BUCKET_NAME, file_name)
         print(f"✅ {file_name} secured in Data Lake.")</code></pre>
-
-<p>I included a commented-out line for moving the original file into an <code>archived</code> subdirectory after upload. I have not enabled this yet.</p>
-
+<p>I even left a commented-out line in there to move the original file into an <code>archived</code> subdirectory after upload. Naturally, I have not enabled it yet.</p>
 <h2>Running It</h2>
-<p>The script starts by checking if the watch directory exists. If it does not, it creates one automatically. Once the path is confirmed, an <code>Observer</code> instance from watchdog is scheduled to monitor that specific directory non-recursively.</p>
-
-<p>The main thread then enters an infinite sleep loop. The actual work happens in background threads managed by the observer object. This keeps the script responsive and allows it to be stopped cleanly with a standard interrupt signal (Ctrl+C). When interrupted, the observer stops polling the file system and joins its worker threads before exiting.</p>
-
-<p>I run this as a simple Python process on my gaming PC. It consumes negligible CPU or memory—essentially just waiting for an event that might not happen for hours at a time. There is no need to wrap it in Docker when it is running directly on the machine where the files originate; doing so would add unnecessary complexity without providing isolation benefits, since the script has read access only and writes nothing locally except console output.</p>
-
+<p>At startup, the script checks whether the watch directory exists and creates one automatically if it does not. Once the path is confirmed, a <code>watchdog</code> <code>Observer</code> instance is scheduled to monitor that specific directory non-recursively, and the main thread settles into an infinite sleep loop.</p>
+<p>The actual work happens in background threads managed by the observer object, keeping the script responsive so a standard <code>Ctrl+C</code> interrupt signal can stop it cleanly. When interrupted, the observer stops polling the file system and joins its worker threads before exiting.</p>
+<p>In practice, I run this as a simple Python process directly on my gaming PC. It consumes negligible CPU and memory, mostly sitting idle while it waits for an event that might not happen for hours at a time. There is no need to wrap it in Docker on the very machine where the files originate: doing so would only add unnecessary complexity without providing isolation benefits, given that the script has read access only and writes nothing locally except console output.</p>
 <h2>The Takeaway</h2>
-<p>This setup does not solve every data management problem. It does not index logs, parse them for errors, or alert me if a test fails. But it solves one specific annoyance: the fear of losing raw validation data because I closed my laptop lid before moving files to external storage. The script runs quietly in the background, acting as an automatic archivist.</p>
+<p>None of this pretends to solve every data management problem. It does not index logs, parse them for errors, or alert me if a test fails. What it does cure is one specific annoyance: the fear of losing raw validation data because I closed my laptop lid before moving files to external storage. Instead, the script runs quietly in the background as an automatic archivist—which is all this pipeline ever needed to be.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/day-one.html"><span>← Previous</span>Day one: calculating pi on three GPUs</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/six-stacks.html"><span>Next →</span>From one compose file to six stacks</a></nav>
   </div>
 </article>
@@ -131,7 +115,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

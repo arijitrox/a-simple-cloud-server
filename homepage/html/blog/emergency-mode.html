@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/emergency-mode.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,58 +64,52 @@
     <h1>My server spent 36 hours in emergency mode</h1>
     <p class="post-meta">October 14, 2026 · Arijit Roy</p>
 
-<p>On 3 August 2026 my server went quiet, and stayed that way. For thirty-six and a half hours, my server sat dark, unresponsive, and utterly useless. A GPU thermal shutdown had killed it mid-inference, and when it came back up it walked straight into a trap that had been waiting for months. By day, I test GPUs at AMD and measure exactly where the limits lie. At home, however, I discovered that my limit was not hardware capability but operational hygiene.</p>
-
-<p>The box is built on ZFS for its root and boot partitions. Specifically, <code>rpool</code> holds the operating system files, while a small, GRUB-compatible pool named <code>bpool</code> holds <code>/boot</code>: the kernels and initramfs images GRUB needs to start Linux. GRUB can only read a limited set of ZFS features, which is why the boot pool is kept separate and simple. For this setup to work during boot, the initramfs must know where these pools are located. Traditionally, ZFS maintains a cache file at <code>/etc/zfs/zpool.cache</code> that maps UUIDs to pool names and vdev layouts.</p>
-
-<p>Sometime in March 2026, this cache file became zero bytes long. I still do not know exactly why. The result, though, was invisible. systemd has a unit called <code>zfs-import-cache.service</code>. It contains a directive: <code>ConditionFileNotEmpty=/etc/zfs/zpool.cache</code>. Because the file was empty, this service skipped execution entirely. And <code>zfs-import-scan.service</code>, the fallback that scans disks for pools, was disabled.</p>
-
-<p>The chain of failure was logical and inevitable. Without importing <code>bpool</code>, the system could not mount <code>/boot</code>. Since <code>/boot.mount</code> failed, its dependencies <code>boot-efi.mount</code> and <code>boot-grub.mount</code> also failed by association. This caused <code>local-fs.target</code> to fail. That target carries <code>OnFailure=emergency.target</code>. Consequently, the system dropped into emergency mode, a minimal shell with no network and no user services.</p>
-
-<p>Docker is ordered after <code>local-fs.target</code>. Since that target never reached active status, none of my AI stacks ever started. The server was technically "on," but functionally dead.</p>
+<p>At 09:06 on 3 August 2026, a GPU thermal shutdown killed my server mid-inference. The restart that followed should have been routine. Instead, with me away from the machine and nobody at the console, it walked straight into a trap that had been waiting for months. Until 21:24 on 4 August—thirty-six and a half hours in total—the box sat technically "on", yet dark, unresponsive, and utterly useless. By day, I test GPUs, measuring precisely where hardware limits lie. At home, I realised that my limit had nothing to do with hardware capability and everything to do with operational hygiene.</p>
+<p>To see how a powered-on server ends up functionally dead, it helps to look at how the machine boots. Both its root and boot partitions live on ZFS: <code>rpool</code> holds the operating system files, whilst a small, GRUB-compatible pool named <code>bpool</code> holds <code>/boot</code>—the kernels and <code>initramfs</code> images GRUB needs to start Linux. Because GRUB reads only a limited set of ZFS features, <code>bpool</code> stays separate and deliberately simple. For early boot to succeed, the <code>initramfs</code> must know where these pools live, a job ZFS traditionally handles via <code>/etc/zfs/zpool.cache</code>, mapping UUIDs to pool names and <code>vdev</code> layouts.</p>
+<p>Sometime in March 2026, <code>/etc/zfs/zpool.cache</code> became zero bytes long. I still have no idea why, and at the time the change was completely invisible. Under <code>systemd</code>, <code>zfs-import-cache.service</code> carries the directive <code>ConditionFileNotEmpty=/etc/zfs/zpool.cache</code>. Presented with an empty file, the unit quietly skipped execution. Meanwhile, <code>zfs-import-scan.service</code>—the fallback that scans disks directly for pools—sat disabled.</p>
+<p>From there, the boot sequence unravelled with quiet, inevitable logic. Without <code>bpool</code> imported, <code>/boot</code> could not mount. Once <code>boot.mount</code> failed, its dependencies <code>boot-efi.mount</code> and <code>boot-grub.mount</code> failed by association, taking <code>local-fs.target</code> down with them. Because <code>local-fs.target</code> carries <code>OnFailure=emergency.target</code>, the machine dropped straight into emergency mode: a minimal shell with no network and no user services. Docker is ordered after <code>local-fs.target</code>, and since that target never became active, none of my AI stacks ever started.</p>
 
 <figure class="flow"><svg viewBox="0 0 600 608" role="img" aria-label="Every boot, from an empty cache file to emergency mode"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="152.5" y1="78" x2="152.5" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="447.5" y1="78" x2="447.5" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="152.5" y1="190" x2="152.5" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="447.5" y1="190" x2="447.5" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="282" x2="300.0" y2="323" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="394" x2="300.0" y2="435" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="486" x2="300.0" y2="527" marker-end="url(#fl-ar)"/><text class="fl-l" x="308.0" y="510.5">OnFailure=</text><rect class="fl-box fl-bad" x="110" y="10" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">/etc/zfs/zpool.cache</text><text class="fl-s" x="300.0" y="59.0" text-anchor="middle">0 bytes since March</text><rect class="fl-box fl-box" x="20" y="122" width="265" height="68" rx="9"/><text class="fl-t" x="152.5" y="151.0" text-anchor="middle">zfs-import-cache</text><text class="fl-s" x="152.5" y="171.0" text-anchor="middle">skipped: file is empty</text><rect class="fl-box fl-box" x="315" y="122" width="265" height="68" rx="9"/><text class="fl-t" x="447.5" y="151.0" text-anchor="middle">zfs-import-scan</text><text class="fl-s" x="447.5" y="171.0" text-anchor="middle">disabled</text><rect class="fl-box fl-bad" x="110" y="234" width="380" height="48" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">bpool never imported</text><rect class="fl-box fl-box" x="110" y="326" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="355.0" text-anchor="middle">boot.mount fails</text><text class="fl-s" x="300.0" y="375.0" text-anchor="middle">boot-efi + boot-grub fail too</text><rect class="fl-box fl-box" x="110" y="438" width="380" height="48" rx="9"/><text class="fl-t" x="300.0" y="467.0" text-anchor="middle">local-fs.target fails</text><rect class="fl-box fl-bad" x="110" y="530" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="559.0" text-anchor="middle">emergency.target</text><text class="fl-s" x="300.0" y="579.0" text-anchor="middle">Docker and every stack wait forever</text></svg><figcaption>Every boot, from an empty cache file to emergency mode</figcaption></figure>
 
 <h2>The Phantom Failure</h2>
+<p>That leaves an obvious question: if the cache file emptied in March, how had the server appeared healthy between March and August? Reviewing the logs from 15 June, 31 July, and 3 August gave the game away. Every single boot since March had hit this exact failure.</p>
+<p>What disguised it for months was an ordinary human habit. Somebody was usually sitting at the physical console whenever the box booted, and within twenty to seventy seconds the emergency prompt got a brisk <code>Ctrl-D</code>, telling <code>systemd</code> to carry on regardless. From the outside, that behaviour looked harmless enough—merely as though "the boot is a bit slow". In reality, a human was manually overriding a broken dependency chain every time the machine started.</p>
 
-<p>This state occurred on every single boot since March. I confirmed this by reviewing logs from 15 June, 31 July, and 3 August. However, the system appeared healthy for months because of a specific human habit. Somebody was usually at the physical console when it booted, and the emergency prompt got a <code>Ctrl-D</code> within twenty to seventy seconds. That tells systemd to carry on regardless.</p>
-
-<p>From the outside it looked like "the boot is a bit slow." In reality, a human was manually overriding a broken dependency chain every time the machine started. The failure was silent because it required an unattended reboot to manifest fully. On 3 August at 09:06, a GPU thermal shutdown triggered exactly that scenario. The box restarted without me present. Nobody was at the console. It sat in emergency mode from that moment until 21:24 on 4 August.</p>
-
-<p>The irony is sharp. <code>bpool</code> itself was healthy the entire time. The data was intact; only the metadata needed to find it during early boot had been lost. Two independent failures compounded here. The thermal event forced a reboot with nobody around, and the months-old ZFS cache problem made sure that reboot never finished. Either one alone would have been a minor event.</p>
-
+<p>Because that reflex papered over the symptom so neatly, the fault needed an unattended reboot to manifest in full. The irony is sharp: <code>bpool</code> itself was completely healthy the entire time. The data remained intact; only the early-boot metadata needed to find it had been lost. Two independent failures had simply compounded. The thermal shutdown forced a restart with nobody around, and the months-old ZFS cache fault made sure that restart never finished. Either event on its own would have been minor.</p>
 <h2>The Fix</h2>
-
-<p>I resolved this on 9 October 2026 while the system was live and running. Only the boot path was broken, so nothing had to go down while I repaired it.</p>
-
+<p>I finally put this right on 9 October 2026 whilst the system was live and running. Because only the boot path was broken, nothing had to come down during the repair:</p>
 <ul>
-<li><strong>Import without cache:</strong> I ran <code>zpool import -N bpool</code>. The <code>-N</code> flag imports the pool without mounting any of its datasets, so I could check it was healthy before touching anything.</li>
-<li><strong>Regenerate caches:</strong> I set the cachefile property on both pools: <code>zpool set cachefile=/etc/zfs/zpool.cache rpool</code> and similarly for <code>bpool</code>. The file size immediately jumped to 2864 bytes.</li>
-<li><strong>Add a safety net:</strong> I enabled <code>zfs-import-scan.service</code> again. It is configured to run only if the cache file is empty or missing, providing a slow but reliable fallback for future edge cases.</li>
-<li><strong>Repair boot mounts:</strong> I manually started the failed mount units: <code>systemctl start boot.mount boot-efi.mount boot-grub.mount</code>.</li>
-<li><strong>Reinstall kernel assets:</strong> I reinstalled the current kernel's image and modules packages so the kernel actually landed on <code>bpool</code>.</li>
-<li><strong>Update bootloaders:</strong> I ran <code>update-initramfs -u</code> for each installed kernel to embed the new ZFS cache data into their respective initial ramdisks. Finally, <code>update-grub</code> refreshed the bootloader configuration.</li>
+<li>
+<p><strong>Import without cache:</strong> I ran <code>zpool import -N bpool</code>. The <code>-N</code> flag imports the pool without mounting any of its datasets, letting me confirm it was healthy before touching anything else.</p>
+</li>
+<li>
+<p><strong>Regenerate caches:</strong> I set the <code>cachefile</code> property across both pools—running <code>zpool set cachefile=/etc/zfs/zpool.cache rpool</code> and doing the same for <code>bpool</code>. <code>/etc/zfs/zpool.cache</code> jumped immediately to 2864 bytes.</p>
+</li>
+<li>
+<p><strong>Add a safety net:</strong> I re-enabled <code>zfs-import-scan.service</code>. Configured to run only when the cache file is empty or missing, it provides a slow but reliable fallback for future edge cases.</p>
+</li>
+<li>
+<p><strong>Repair boot mounts:</strong> I started the failed mount units by hand with <code>systemctl start boot.mount boot-efi.mount boot-grub.mount</code>.</p>
+</li>
+<li>
+<p><strong>Reinstall kernel assets:</strong> I reinstalled the current kernel's image and modules packages so the kernel files actually landed on <code>bpool</code>.</p>
+</li>
+<li>
+<p><strong>Update bootloaders:</strong> I ran <code>update-initramfs -u</code> for each installed kernel to embed the fresh ZFS cache data into its initial ramdisk, followed by <code>update-grub</code> to refresh the bootloader configuration.</p>
+</li>
 </ul>
-
-<p>The first reboot after these changes was clean. The system reached multi-user state without intervention. Docker and all AI stacks were up approximately one hundred seconds after power-on, brought up by a systemd unit.</p>
-
+<p>The first reboot afterwards needed no console intervention. The machine went cleanly into multi-user state, and a <code>systemd</code> unit brought Docker and all of my AI stacks online roughly one hundred seconds after power-on.</p>
 <h2>Regression Checks</h2>
-
-<p>To ensure this does not happen again, I have added two simple checks to my maintenance routine:</p>
-
+<p>To make sure an empty cache never catches me out again, I have added two simple checks to my maintenance routine:</p>
 <pre><code># Verify the cache file is non-zero
 stat -c %s /etc/zfs/zpool.cache
 
 # Verify the current kernel's initrd contains ZFS data
 lsinitramfs /boot/initrd.img-$(uname -r) | grep zpool.cache</code></pre>
-
-<p>I also discovered a leftover old kernel that had files in <code>/boot</code> but no corresponding modules. Its rebuilt initrd lacked <code>zfs.ko</code>, meaning it could never boot successfully if selected by GRUB. The rule is simple: never boot it.</p>
-
-<p>A critical constraint remains: one must never run <code>zpool upgrade bpool</code>. It would enable pool features that GRUB's ZFS reader does not understand, and then the machine would not boot at all.</p>
-
+<p>Along the way, I also uncovered a leftover old kernel with files sitting in <code>/boot</code> and no corresponding modules. Because its rebuilt <code>initrd</code> lacked <code>zfs.ko</code>, selecting it in GRUB could never boot successfully. My rule there is simple: never boot it.</p>
+<p>One critical constraint also stays permanent: never run <code>zpool upgrade bpool</code>. Doing so would enable pool features beyond what GRUB's ZFS reader recognises, leaving the machine unable to boot at all.</p>
 <h2>The Takeaway</h2>
-
-<p>A failure that a human silently papers over every time is still a failure. It merely hides until an unattended event exposes it. My server spent thirty-six hours in emergency mode not because the hardware was bad, but because I had mistaken convenience for reliability. The thermal shutdown was just the trigger; the real issue was my assumption that "it works when I press Ctrl-D" meant "the system is stable." In operations, if you have to cheat the boot process to get it running, your stack is broken.</p>
+<p>A failure that a human quietly papers over on every boot is still a failure; it simply waits for an unattended event to expose it. My server spent thirty-six hours in emergency mode not because the hardware let me down, but because I mistook convenience for reliability. The thermal shutdown was only the trigger; the real fault lay in assuming that "it works when I press <code>Ctrl-D</code>" meant "the system is stable". In operations, if you have to cheat the boot process to get your machine running, your stack is already broken.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/rocm-rdna2.html"><span>← Previous</span>ROCm 7 on “unsupported” RDNA2</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/plex-jellyfin.html"><span>Next →</span>Why I retired Plex for Jellyfin</a></nav>
   </div>
 </article>
@@ -129,7 +122,6 @@ lsinitramfs /boot/initrd.img-$(uname -r) | grep zpool.cache</code></pre>
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

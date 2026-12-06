@@ -1,27 +1,30 @@
-<h2>The Consolidation</h2>
-<p>I test GPUs at AMD. In April 2026, I retired Plex entirely using <code>sudo snap remove --purge plexmediaserver</code>. Jellyfin (Docker) is now the sole media server.</p>
-
-<h2>The Library Conventions</h2>
-<p>Jellyfin libraries use container paths /data/hdd_N which map to host mounts at /mnt/data_N. The layout follows a specific convention:</p>
-<ul>
-    <li><strong>Movies:</strong> Located in <code>data_1/Movies</code> and <code>data_2/plex/Movies</code>. A subfolder for "Sonia Movies" is kept separate on purpose, as it belongs to someone else’s collection.</li>
-    <li><strong>Shows:</strong> Split across <code>data_3/TV</code>, <code>data_5/TV2</code>, and <code>data_2/plex/TV</code>.</li>
-    <li><strong>Music &amp; Books:</strong> Music resides in <code>data_4/Music</code> and <code>data_2/plex/Music</code>. Audiobooks are stored under <code>data_2/plex/Audiobooks</code>.</li>
-</ul>
-
-<p>The naming convention for movies is:</p>
-<pre><code>Title (Year) [tmdbid-N]/Title (Year) - &lt;res&gt;.ext</code></pre>
-<p>TV shows use the pattern <code>Show (Year) [tvdbid-N]/Season NN/</code>, with extras and specials kept in dedicated subfolders. Anime movies previously misfiled under show folders have been moved into Movies.</p>
-
+<p>In April 2026, I retired Plex entirely:</p>
+<pre><code>sudo snap remove --purge plexmediaserver
+</code></pre>
+<p>Jellyfin, running in Docker, is now the sole media server for four users: Ansh, Arijit, Sonia, and Tanu. Consolidating onto one server meant facing what was actually sitting in the library.</p>
 <h2>Cleanup and Quarantine</h2>
-<p>The library contained torrent-site junk, incorrect Jellyfin matches (such as My Hero Academia being identified as Vigilantes), and personal documents mixed into TV folders.</p>
-<p>Junk files and duplicates are stored under <code>/mnt/data_N/_quarantine/</code>. Personal items, including tax and immigration docs or adult films found in the Beyblade folder, are located under <code>/mnt/data_3/_personal/</code>.</p>
-<p>Every move is logged in a TSV file containing the time, source path, and destination. This provides an audit trail for reversal.</p>
-
+<p>Alongside torrent-site junk, anime movies previously misfiled under show folders, and incorrect Jellyfin matches—<em>My Hero Academia</em> was identified as <em>Vigilantes</em>—personal documents were mixed into TV folders. Tax and immigration docs turned up there, as did adult films found in the <em>Beyblade</em> folder.</p>
+<p>Misfiled anime movies moved into Movies, junk files and duplicates went into <code>/mnt/data_N/_quarantine/</code>, and personal items relocated to <code>/mnt/data_3/_personal/</code>. Every move is logged in a TSV file with the time, source path, and destination, providing an audit trail should anything need reversing.</p>
+<h2>The Library Conventions</h2>
+<p>With the clutter cleared, Jellyfin libraries follow a standardised layout, mapping container paths <code>/data/hdd_N</code> to host mounts at <code>/mnt/data_N</code>—even where <code>plex</code> folder names live on under <code>data_2</code>:</p>
+<ul>
+<li>
+<p><strong>Movies:</strong> Located in <code>data_1/Movies</code> and <code>data_2/plex/Movies</code>. A "Sonia Movies" subfolder stays separate on purpose, as it belongs to someone else’s collection.</p>
+</li>
+<li>
+<p><strong>Shows:</strong> Split across <code>data_3/TV</code>, <code>data_5/TV2</code>, and <code>data_2/plex/TV</code>.</p>
+</li>
+<li>
+<p><strong>Music &amp; Books:</strong> Music resides in <code>data_4/Music</code> and <code>data_2/plex/Music</code>; audiobooks are stored under <code>data_2/plex/Audiobooks</code>.</p>
+</li>
+</ul>
+<p>Movies follow a strict naming convention:</p>
+<pre><code>Title (Year) [tmdbid-N]/Title (Year) - &lt;res&gt;.ext
+</code></pre>
+<p>TV shows use <code>Show (Year) [tvdbid-N]/Season NN/</code>, with extras and specials kept in dedicated subfolders.</p>
 <h2>Audiobooks and Edge Cases</h2>
-<p>Jellyfin treats each audio file as a separate item unless organized carefully. The library was rearranged so that one book corresponds to one folder:</p>
-<pre><code>Audiobooks/Author/Series/NN - Title/</code></pre>
-<p>This structure works for single-file books but creates noise for multi-track audiobooks, where 85 multi-file books show as thousands of chapter items. The preference is to browse these via Jellyfin’s "Folders" view rather than merging files or switching servers.</p>
-
-<p>Cover art was manually populated in each book folder using the iTunes Search API (using country=GB for specific editions). Old images are backed up before replacement.</p>
-<p>Jellyfin has no TVDB plugin and no API key configured, so library scans must be triggered from the dashboard. The system serves four users: Ansh, Arijit, Sonia, and Tanu.</p>
+<p>Jellyfin treats each audio file as a separate item unless organised carefully, so I rearranged the library so that one book corresponds to one folder:</p>
+<pre><code>Audiobooks/Author/Series/NN - Title/
+</code></pre>
+<p>That suits single-file books, but creates noise for multi-track audiobooks, turning 85 multi-file books into thousands of chapter items. Rather than merging files or switching servers, I prefer browsing them via Jellyfin’s "Folders" view.</p>
+<p>Backing up old images before replacement, I manually populated cover art in each book folder via the iTunes Search API (<code>country=GB</code> for specific editions). Jellyfin has no TVDB plugin and no API key configured, so library scans must be triggered from the dashboard—leaving one consolidated server, a reversible audit trail, and four users browsing a much tidier library.</p>

@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/photography-pipeline.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,46 +64,33 @@
     <h1>How my photos get from Flickr to this site</h1>
     <p class="post-meta">July 22, 2026 · Arijit Roy</p>
 
-<p>The photography page on this site has no framework, no tracking and no embedded widgets. It is a handful of static files and about a page of JavaScript.</p>
-
-<p>I photograph street scenes, birds, landscapes, and flowers. These images live publicly on Flickr. But I wanted them here too. Not because Flickr is failing, but because there is something different about controlling the presentation layer of your own work. It feels less like renting a shelf in someone else’s shop and more like hanging pictures on your own wall.</p>
-
-<p>The goal was simple: keep my archive where it has always been (Flickr) but serve a curated, fast, static version here without building a full content management system. I do not need a CMS for twenty-three photos. That would be over-engineering the problem until it breaks. Instead, I built a small pipeline that respects both sides: Flickr as the source of truth, and this site as the lightweight, durable front end.</p>
-
+<p>As of July 2026, twenty-three photographs live on this site, and twenty-three photographs do not need a content management system. Building a full CMS for a collection that size would simply mean over-engineering the problem until it breaks.</p>
+<p>I photograph street scenes, birds, landscapes, and flowers. Those images already live publicly on Flickr, where my archive has always been, and Flickr is not failing me. I could easily have linked straight out to it, chosen a dedicated portfolio platform, or used a WordPress theme. Yet I wanted them here too, because controlling the presentation layer of your own work feels less like renting a shelf in someone else’s shop and more like hanging pictures on your own wall.</p>
+<p>The photography page that resulted has no framework, no tracking, and no embedded widgets – just a handful of static files and about a page of JavaScript. Beneath it sits a small pipeline built to respect both sides of the arrangement: Flickr remains the source of truth, while this site serves a curated, fast, lightweight, and durable static front end.</p>
 <h2>The Source</h2>
-
-<p>All my images live in four albums on Flickr: Street, Birds, Landscapes, and Flowers. That is where I upload them, and where the larger versions live.</p>
-
-<p>I do not move these files locally for long-term storage in any traditional sense during this process. The originals are downloaded temporarily, processed, and then ignored by version control. My <code>.gitignore</code> file is strict about this: only the processed web versions ship to the server. This keeps my repository lightweight and clean. I am not trying to build a backup system here; Flickr serves that role adequately for me.</p>
-
+<p>All of my images are organised into four albums on Flickr: Street, Birds, Landscapes, and Flowers. That is where I upload them, and where the larger versions live. The gallery here will grow slowly as I curate new uploads from Flickr into this specific collection.</p>
+<p>During this process, I never move those files locally for long-term storage in any traditional sense. I am not trying to build a backup system here; Flickr fulfils that role adequately for me. Instead, the originals are downloaded temporarily, processed, and ignored by version control. My <code>.gitignore</code> file is strict on this point: only the processed web versions ship to the server, keeping the repository lightweight and clean.</p>
 <h2>The Pipeline</h2>
-
-<p>The technical chain is deliberately unglamorous. It is two scripts that run on the server itself. The web container only ever serves the finished files.</p>
-
-<ol type="1">
-    <li><strong>Scraping and Resolving:</strong> A shell script hits my public Flickr album pages. For each photo link found, it calls Flickr’s keyless oEmbed API. This is a crucial detail: I do not need to manage OAuth tokens or store secret keys just to get metadata for images that are already publicly visible. The API returns the exact URL for the 1024-pixel version of the image along with its title, and the script downloads it.</li>
-    <li><strong>Processing:</strong> A Python script uses Pillow to resize the downloads into web sizes and thumbnails, then writes a single <code>manifest.json</code> with the titles and image paths.</li>
-</ol>
-
-<p>The result is that my site’s gallery page does not talk to Flickr at view time. There are no third-party embeds loading in your browser while you browse this site. The JavaScript on the front end is vanilla; it simply reads <code>manifest.json</code>, builds the grid, and displays the images.</p>
+<p>The technical chain is deliberately unglamorous. Two scripts run on the server itself, while the web container only ever serves the finished files:</p>
 
 <figure class="flow"><svg viewBox="0 0 600 536" role="img" aria-label="From Flickr to this page"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="300.0" y1="78" x2="300.0" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="190" x2="300.0" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="302" x2="300.0" y2="343" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="414" x2="300.0" y2="455" marker-end="url(#fl-ar)"/><rect class="fl-box fl-box" x="110" y="10" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">Flickr albums</text><text class="fl-s" x="300.0" y="59.0" text-anchor="middle">Street · Birds · Landscapes · Flowers</text><rect class="fl-box fl-box" x="110" y="122" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="151.0" text-anchor="middle">fetch-flickr.sh</text><text class="fl-s" x="300.0" y="171.0" text-anchor="middle">keyless oEmbed, 1024 px</text><rect class="fl-box fl-box" x="110" y="234" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">build-gallery.py</text><text class="fl-s" x="300.0" y="283.0" text-anchor="middle">Pillow, thumbs, manifest.json</text><rect class="fl-box fl-box" x="110" y="346" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="375.0" text-anchor="middle">Static files</text><text class="fl-s" x="300.0" y="395.0" text-anchor="middle">tiny Apache container</text><rect class="fl-box fl-ok" x="110" y="458" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="487.0" text-anchor="middle">Your browser</text><text class="fl-s" x="300.0" y="507.0" text-anchor="middle">vanilla JS reads the manifest</text></svg><figcaption>From Flickr to this page</figcaption></figure>
 
+<ol>
+<li>
+<p><strong>Scraping and resolving:</strong> A shell script hits my public Flickr album pages and, for each photo link found, calls Flickr’s keyless oEmbed API. That keyless access is a crucial detail, as I do not need to manage OAuth tokens or store secret keys just to fetch metadata for images that are already publicly visible. The API returns the image’s title alongside the exact URL for its 1024-pixel version, which the script downloads.</p>
+</li>
+<li>
+<p><strong>Processing:</strong> A Python script uses Pillow to resize those downloads into web sizes and thumbnails, then writes a single <code>manifest.json</code> with the titles and image paths.</p>
+</li>
+</ol>
+<p>As a result, my site’s gallery page never talks to Flickr at view time, and no third-party embeds load in your browser while you browse this site. On the front end, vanilla JavaScript simply reads <code>manifest.json</code>, builds the grid, and displays the images. Adding a photograph means uploading it to Flickr and running the two scripts; I never touch the gallery HTML.</p>
 <h2>The Infrastructure</h2>
-
-<p>This entire operation lives behind a tiny Apache container. There is no framework wrapping things up in layers of abstraction. It is static HTML files served over HTTP. If you look under the hood, it looks remarkably like websites from before JavaScript became mandatory for basic functionality.</p>
-
-<p>I chose this approach because speed and durability matter more than dynamic features here. A static site does not crash when a backend service has a bad day. It does not require database migrations. And it is about as fast as a page can be.</p>
-
-<p>As of July 2026, there are twenty-three photos live here. That number will grow slowly as I curate new uploads from Flickr into this specific collection. Adding a photo means uploading it to Flickr and running the two scripts. I never touch the gallery HTML.</p>
-
+<p>This entire operation sits behind a tiny Apache container, serving static HTML files over HTTP with no framework wrapping things up in layers of abstraction. Under the hood, it looks recognisably like websites from before JavaScript became mandatory for basic functionality.</p>
+<p>I favoured this approach because speed and durability matter more than dynamic features here. A static site does not crash when a backend service has a bad day, requires no database migrations, and loads about as fast as a page can.</p>
 <h2>The Takeaway</h2>
-
-<p>I could have used a WordPress theme, or a dedicated portfolio platform, or even just linked out to Flickr directly. But building this small pipeline gave me something I value more than convenience: ownership of the presentation layer.</p>
-
-<p>My archive lives elsewhere. That is fine. But how it looks here, how fast it loads, and what data leaves my server are decisions I made myself. Static HTML remains one of the most durable formats on the internet. It will likely still render correctly in fifty years even if every JavaScript framework currently popular has been forgotten.</p>
-
-<p>For a project this small, that kind of longevity is worth more than any dynamic feature could provide. The same server that runs my AI experiments also serves these photographs, and I like that the quietest thing it does is the one most people will actually see.</p>
+<p>Building this small pipeline gave me something I value more than convenience: ownership of the presentation layer. My archive lives elsewhere, and that is fine, because how the work looks here, how fast it loads, and what data leaves my server remain decisions I made myself.</p>
+<p>Static HTML remains one of the most durable formats on the internet. It will likely still render correctly in fifty years, even if every JavaScript framework currently popular has been forgotten. For a project this small, that sort of longevity is worth more than any dynamic feature could provide.</p>
+<p>The same server that runs my AI experiments also serves these photographs, and I rather like that the quietest thing it does is the one most people will actually see.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/voice.html"><span>← Previous</span>Giving my local AI a voice</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/kv-cache.html"><span>Next →</span>Quantising the KV cache made it 3× slower</a></nav>
   </div>
 </article>
@@ -117,7 +103,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

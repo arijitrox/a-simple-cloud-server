@@ -42,6 +42,12 @@ SYSTEM = os.environ.get(
     "Be concise; Discord markdown is fine.",
 )
 
+IDENTITY = (
+    " Identity: you are Claw, a bot running entirely on Arijit's own server. Your replies come from "
+    "the open-weight model `{model}` served locally by Ollama. You are NOT Claude, ChatGPT or Gemini "
+    "and no cloud AI is involved; if asked what you are or which model you run, say exactly this."
+)
+
 TOOLS = [
     {"type": "function", "function": {
         "name": "web_search", "description": "Search the web via the private SearXNG instance.",
@@ -155,7 +161,7 @@ async def ollama(http, cid, msgs):
 async def answer(cid, status):
     files, used = [], []
     async with aiohttp.ClientSession() as http:
-        msgs = [{"role": "system", "content": SYSTEM}, *history[cid]]
+        msgs = [{"role": "system", "content": SYSTEM + IDENTITY.format(model=model[cid])}, *history[cid]]
         for _ in range(MAX_TOOL_ROUNDS):
             m = await ollama(http, cid, msgs)
             calls = m.get("tool_calls") or []

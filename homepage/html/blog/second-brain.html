@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/second-brain.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,54 +64,42 @@
     <h1>A self-hosted second brain</h1>
     <p class="post-meta">November 19, 2026 · Arijit Roy</p>
 
-<p>My notes live in Obsidian, spread across a PC, a phone and a tablet, and until this month they were held together by Obsidian Sync. It worked. But I already run a server that is on all day, and paying someone else to move Markdown files between my own devices started to feel unnecessary.</p>
-
-<p>I wanted a self-hosted solution, but not in the way that usually breaks things. I did not want to install another database engine or wrap my life’s thoughts in an encrypted blob that only one specific app could read. My constraints were strict: plain Markdown files on disk, no hidden databases, nothing ever deleted by tools without explicit human intent, and minimal additions to a server already running heavy AI workloads.</p>
-
+<p>Until this month, Obsidian Sync held my notes together across a PC, a phone and a tablet. It worked. Still, I already run a server all day, and paying someone else to ferry Markdown files between my own devices had started to feel unnecessary.</p>
+<p>I wanted a self-hosted replacement – just not the kind that usually breaks things, especially once an AI assistant on my homelab also has access to read and edit the vault. I had no wish to install another database engine or seal my life's thoughts inside an encrypted blob that only one specific app could read. My constraints were strict: plain Markdown files on disk, no hidden databases, nothing ever deleted by tools without explicit human intent, and minimal additions to a server already running heavy AI workloads.</p>
 <h2>The Hub</h2>
-
-<p>The heart of the system is simply a directory on my EPYC 7742 server. It acts as the hub for all other devices: my main PC, phone, and tablet. The synchronisation engine is Syncthing, installed via native packages rather than containers to keep overhead low. I bound the GUI exclusively to localhost so that it remains invisible from the network unless I deliberately tunnel to it.</p>
-
-<p>The sync mode is set to send-receive across all peers. This ensures no single device acts as a master, reducing the risk of accidental data loss if one machine goes offline during an edit cycle. To add a safety net against immediate regret, I enabled staggered versioning with a thirty-day retention window. If I accidentally overwrite a file on my phone at 10:00 AM and notice it by 10:05 AM, the previous state is still there in the <code>.versions</code> folder waiting to be restored.</p>
+<p>At the centre of the system is simply a directory on my EPYC 7742 server, acting as the hub for my main PC, phone and tablet. Syncthing handles synchronisation, installed via native packages rather than containers to keep overhead low. I bound its GUI exclusively to <code>localhost</code>, leaving it invisible on the network unless I deliberately tunnel to it.</p>
 
 <figure class="flow"><svg viewBox="0 0 600 404" role="img" aria-label="Three layers, three different failures covered"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="300.0" y1="58" x2="300.0" y2="99" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="170" x2="300.0" y2="211" marker-end="url(#fl-ar)"/><line class="fl-a" x1="152.5" y1="282" x2="152.5" y2="323" marker-end="url(#fl-ar)"/><line class="fl-a" x1="447.5" y1="282" x2="447.5" y2="323" marker-end="url(#fl-ar)"/><rect class="fl-box fl-box" x="110" y="10" width="380" height="48" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">PC · phone · tablet</text><rect class="fl-box fl-box" x="110" y="102" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="131.0" text-anchor="middle">Syncthing</text><text class="fl-s" x="300.0" y="151.0" text-anchor="middle">30-day staggered versions</text><rect class="fl-box fl-ok" x="110" y="214" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="243.0" text-anchor="middle">Server hub</text><text class="fl-s" x="300.0" y="263.0" text-anchor="middle">plain Markdown</text><rect class="fl-box fl-box" x="20" y="326" width="265" height="68" rx="9"/><text class="fl-t" x="152.5" y="355.0" text-anchor="middle">git every 15 min</text><text class="fl-s" x="152.5" y="375.0" text-anchor="middle">GIT_DIR outside</text><rect class="fl-box fl-box" x="315" y="326" width="265" height="68" rx="9"/><text class="fl-t" x="447.5" y="355.0" text-anchor="middle">restic nightly</text><text class="fl-s" x="447.5" y="375.0" text-anchor="middle">offsite</text></svg><figcaption>Three layers, three different failures covered</figcaption></figure>
 
+<p>Every peer uses <code>send-receive</code> mode so no single device acts as a master, cutting the risk of accidental data loss if one machine goes offline during an edit cycle. As a safety net against immediate regret, I also enabled staggered versioning with a thirty-day retention window. Overwrite a file on my phone at 10:00 AM and catch the mistake by 10:05 AM, and the earlier state is still sitting in the <code>.versions</code> folder, waiting to be restored.</p>
+<h3>A Small Gotcha</h3>
+<p>Replicating this on mobile devices comes with one quirk: adding the phone on the server is only half the handshake. The phone will only connect once you also add the server's device ID in the Syncthing app on the phone itself. Once both sides know each other, it just works.</p>
 <h2>The Git Layer</h2>
-
-<p>Syncthing handles real-time propagation, but it does not provide a meaningful history of changes. For that, I added a second layer using Git. A systemd timer triggers a commit every fifteen minutes. This frequency is frequent enough to catch most edits without creating excessive churn in the repository.</p>
-
+<p>Syncthing takes care of real-time propagation, but it does not keep a meaningful history of changes. For that, I added a second layer using Git. Every fifteen minutes, a <code>systemd</code> timer triggers a commit – frequent enough to capture most edits without creating excessive churn in the repository:</p>
 <pre><code>export GIT_DIR=/srv/vault/history.git
 export GIT_WORK_TREE="/srv/vault/Arijits Notes"
 git add -A &amp;&amp; git commit -q -m "auto: $(date -Is)"</code></pre>
-<p>That is the whole idea: the commit runs from a timer, and git is told where the repository and the working tree live, rather than finding a <code>.git</code> folder.</p>
-
-<p>A critical detail here is the separation of concerns. The Git directory (<code>GIT_DIR</code>) lives outside the synced folder, while the working tree (<code>GIT_WORK_TREE</code>) points to the actual vault location. If I had placed the <code>.git</code> folder inside the sync target, Syncthing would have tried to synchronise thousands of small index files across all devices, causing constant conflicts and bloating storage on my phone. By keeping them separate, the phones only see clean Markdown files.</p>
-
+<p>That is the entire mechanism: the commit runs from a timer, and Git is told explicitly where the repository and working tree live rather than searching for a <code>.git</code> folder.</p>
+<p>This separation of concerns is the critical detail. The Git directory (<code>GIT_DIR</code>) sits outside the synced folder, while the working tree (<code>GIT_WORK_TREE</code>) points at the vault itself. Had I placed <code>.git</code> inside the sync target, Syncthing would have tried to synchronise thousands of small index files across every device, triggering constant conflicts and bloating storage on my phone. Kept separate, the phones see nothing but clean Markdown files.</p>
 <h2>The Backup Reality</h2>
-
-<p>This vault is also included in my nightly restic backup cycle. Setting this up was unexpectedly valuable because it exposed a flaw I had not noticed: my offsite backups for other services had been silently failing for ten weeks. I only found it because I was checking that the new folder had actually reached the offsite copy. That story is <a href="/blog/restic-lock.html">its own post</a>.</p>
-
+<p>A third layer folds the vault into my nightly <code>restic</code> backup cycle – a step that proved unexpectedly valuable. Only because I checked that the new folder had actually reached the offsite copy did I uncover a flaw I had missed entirely: offsite backups for my other services had been silently failing for ten weeks. That story is <a href="/blog/restic-lock.html">its own post</a>.</p>
 <h2>AI Access and Guardrails</h2>
-
-<p>The most interesting part is letting an AI assistant read and edit these notes through Model Context Protocol (MCP) tools on my homelab's MCP server. I wrote them myself so the guardrails could live in code.</p>
-
+<p>With three recovery layers underneath the files, the most interesting part of the setup becomes practical: letting an AI assistant read and edit these notes through Model Context Protocol (MCP) tools on my homelab's MCP server. Rather than relying on good behaviour, I wrote the tools myself so the guardrails live in code:</p>
 <ul>
-    <li><strong>No Delete Tool:</strong> The MCP server simply does not expose a function to delete files. If the model wants to remove information, it must edit the text or move it to an archive folder via rename operations that are reversible by humans.</li>
-    <li><strong>Private Folder Exclusion:</strong> There is a designated directory for sensitive personal data. The tooling refuses access to this path outright. It is also excluded from the git history. It still syncs to the server and is covered by the restic backup, which is encrypted.</li>
-    <li><strong>Write Safety:</strong> Every write operation triggered by an AI agent creates a timestamped backup copy of the original file before modification. It also generates a distinct Git commit with a message prefix identifying it as machine-generated, making it easy to audit or revert if the model hallucinates badly.</li>
+<li>
+<p><strong>No Delete Tool:</strong> The MCP server exposes no function to delete files. If the model wants to remove information, it must edit the text or move the file to an archive folder via rename operations that remain reversible by humans.</p>
+</li>
+<li>
+<p><strong>Private Folder Exclusion:</strong> Sensitive personal data lives in a designated directory to which the tooling refuses access outright. That path is also excluded from Git history, though it still syncs to the server and is covered by the encrypted <code>restic</code> backup.</p>
+</li>
+<li>
+<p><strong>Write Safety:</strong> Every write operation triggered by an AI agent saves a timestamped backup copy of the original file before modifying it, and records a distinct Git commit with a message prefix marking it as machine-generated. If the model hallucinates badly, auditing or reverting the change is straightforward.</p>
+</li>
 </ul>
-
-<p>The search functionality remains deliberately simple: plain Python string matching and regular expressions over Markdown files. No vector database, no index to keep in sync. For a personal vault, scanning the files is fast enough, and it keeps to the plain-files rule.</p>
-
-<h2>A Small Gotcha</h2>
-
-<p>If you replicate this setup on mobile devices, be aware of one quirk. Adding the phone on the server is not enough. The phone only connects once you also add the server's device ID in the Syncthing app on the phone itself. Once both sides know each other, it just works.</p>
-
+<p>Search stays deliberately simple too: plain Python string matching and regular expressions across the Markdown files, with no vector database and no index to keep synchronised. For a personal vault, scanning the files directly is fast enough, and it keeps strictly to the plain-files rule.</p>
 <h2>The Takeaway</h2>
-
-<p>This architecture relies on three distinct layers covering different failure modes: Syncthing versioning protects against immediate accidental overwrites; Git provides a granular history of changes and allows for diff-based recovery; restic ensures that if the server disk fails or I make a catastrophic manual error, an offsite snapshot exists.</p>
-
-<p>The broader lesson is not about technology, but about trust. Plain files outlive apps. When you store your thoughts in formats readable by any text editor on earth, you are never locked into a vendor’s roadmap or pricing model. And when giving AI access to personal data, guardrails belong in the code that enforces permissions, not in prompts hoping for compliance.</p>
+<p>Ultimately, this architecture relies on three distinct layers covering three failure modes: Syncthing versioning guards against immediate accidental overwrites; Git maintains a granular history of changes for diff-based recovery; and <code>restic</code> preserves an offsite snapshot if the server disk fails or I make a catastrophic manual error.</p>
+<p>The broader lesson, though, is not about technology – it is about trust. Plain files outlive apps. Store your thoughts in formats readable by any text editor on earth, and they never depend on a vendor's roadmap or pricing model. And when giving AI access to personal data, guardrails belong in the code that enforces permissions, not in prompts hoping for compliance.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/restic-lock.html"><span>← Previous</span>My offsite backup was dead for 10 weeks</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/lessons-roundup.html"><span>Next →</span>Homelab lessons I learned the hard way</a></nav>
   </div>
 </article>
@@ -125,7 +112,6 @@ git add -A &amp;&amp; git commit -q -m "auto: $(date -Is)"</code></pre>
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/restic-lock.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,37 +64,43 @@
     <h1>My offsite backup was dead for 10 weeks</h1>
     <p class="post-meta">November 16, 2026 · Arijit Roy</p>
 
-<p>There is a specific kind of silence that settles over a server rack when something has been quietly failing for months. It is the sound of assumptions going unchallenged. I run an AI homelab that handles sensitive data and heavy compute, so my backup strategy was designed to be robust: local snapshots for speed, offsite copies for durability. For ten weeks, however, one half of that promise had been a lie.</p>
-
+<p>There is a particular silence that settles over a server rack when something has been quietly failing for months – the sound of assumptions going unchallenged. I run an AI homelab handling heavy compute and sensitive data, so I designed its backup strategy to be robust: local snapshots for speed, offsite copies for durability. For ten weeks, however, half of that promise had been a lie.</p>
 <h2>The Architecture</h2>
-<p>To understand the failure, you have to look at how I moved the data. The core engine is <code>restic</code>, triggered by a nightly systemd timer set for 03:03. This job performs two distinct actions. First, it creates a snapshot in my local repository on fast NVMe storage. Second, and critically, it pushes that new pack to an offsite destination using the command:</p>
-<pre><code>restic -r "$REMOTE_REPO" copy --from-repo "$LOCAL_REPO"</code></pre>
-<p>The destination is a Google Shared Drive accessed via <code>rclone</code>. To ensure I would actually know if this second step failed, I implemented a dead-man’s switch. A wrapper script pings a healthcheck URL with a success status only after the offsite copy completes without error. If it fails, it hits a failure endpoint that triggers an alert.</p>
+<p>Understanding how the failure stayed quiet starts with how the data moves. The core engine is <code>restic</code>, triggered every night at <code>03:03</code> by a <code>systemd</code> timer to perform two distinct actions. First, it creates a snapshot in my local repository on fast NVMe storage. Second – and critically – it pushes that new pack to an offsite destination:</p>
 
 <figure class="flow"><svg viewBox="0 0 600 424" role="img" aria-label="One job, two destinations, one signal"><defs><marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fl-ah"/></marker></defs><line class="fl-a" x1="300.0" y1="78" x2="300.0" y2="119" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="190" x2="300.0" y2="231" marker-end="url(#fl-ar)"/><line class="fl-a" x1="300.0" y1="302" x2="300.0" y2="343" marker-end="url(#fl-ar)"/><rect class="fl-box fl-box" x="110" y="10" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="39.0" text-anchor="middle">Nightly timer 03:03</text><text class="fl-s" x="300.0" y="59.0" text-anchor="middle">backup.sh</text><rect class="fl-box fl-ok" x="110" y="122" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="151.0" text-anchor="middle">Local snapshot</text><text class="fl-s" x="300.0" y="171.0" text-anchor="middle">OK every night</text><rect class="fl-box fl-bad" x="110" y="234" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="263.0" text-anchor="middle">restic copy to Google Drive</text><text class="fl-s" x="300.0" y="283.0" text-anchor="middle">repo locked since 2 Sep</text><rect class="fl-box fl-box" x="110" y="346" width="380" height="68" rx="9"/><text class="fl-t" x="300.0" y="375.0" text-anchor="middle">Exit trap</text><text class="fl-s" x="300.0" y="395.0" text-anchor="middle">ping success or /fail</text></svg><figcaption>One job, two destinations, one signal</figcaption></figure>
 
-<h2>The Ghost in the Machine</h2>
-<p>I discovered the problem on 15 November 2026. I was expanding the backup scope to include a new notes vault and ran a manual test of the offsite pipeline. It refused to run: the remote repository was locked.</p>
-<p><code>restic unlock</code></p>
-<p>The lock cleared. The next run went through. That is when I checked the logs for the previous weeks. Since 2 September 2026, every single offsite copy had failed. The local snapshots were fine. My restores "worked" because they pulled from the local repo. But if my house had burned down in October, all my data would have been ash.</p>
-<p>The culprit was a stale lock file on the Google Drive repository. A process that had died weeks prior held onto it. Because <code>restic</code> is conservative by design, it refuses to write to a locked repository, and it will not assume a lock is stale on its own.</p>
-
+<pre><code>restic -r &quot;$REMOTE_REPO&quot; copy --from-repo &quot;$LOCAL_REPO&quot;
+</code></pre>
+<p>That offsite destination is a Google Shared Drive accessed via <code>rclone</code>. To make sure I would actually hear about it if this second step failed, I built in a dead-man's switch: a wrapper script pings a healthcheck URL with a success status only after the offsite copy completes without error, and hits a failure endpoint to trigger an alert if anything goes wrong.</p>
 <h2>A History of Small Failures</h2>
-<p>This incident did not happen in a vacuum. When I first set up this system in July 2026, I found that the offsite copies had never actually worked at all. The original script used flags like <code>--repo2</code> and <code>--password2</code>, which were valid in older versions of restic but unknown to version 0.17. The command errored out, the script pinged the failure endpoint, and that was the first proof the dead-man's switch worked. I fixed it by switching to the modern <code>copy --from-repo</code> syntax.</p>
-<p>I also encountered issues with backing up my Gitea instance. Piping the database dump directly through <code>docker exec stdout</code> resulted in a truncated 1 KB zip file containing no actual data. The fix was mechanical: dump to a temporary file inside the container, use <code>docker cp</code> to extract it, and add an abort condition if the resulting archive is smaller than 64 KB.</p>
-<p>The first successful offsite run after these fixes hit Google’s API rate limits (<code>rateLimitExceeded</code>). Fortunately, restic copies are resumable. The second attempt completed a 14.96 GiB transfer across three snapshots without issue.</p>
-<h2>Why didn't I hear about it?</h2>
-<p>This is the uncomfortable part. The script runs under <code>set -euo pipefail</code> with an exit trap, so a failed <code>copy</code> aborts the run and the trap pings the failure endpoint. On paper, the switch should have gone off every single night. Whether those pings landed somewhere I was not looking, or never landed at all, I cannot say: my system journal no longer goes back far enough to tell me.</p>
-<p>What I do know is the shape of the blind spot. Local snapshots kept succeeding, restores from the local repo kept working, and so every time I looked, things looked fine. A single green-or-red signal for a job with two destinations tells you very little about which one is actually healthy.</p>
-
+<p>I had good reason to trust that switch, because I had already watched it catch a failure when I first set the system up in July 2026. At the time, I found that the offsite copies had never worked at all. My original script used flags such as <code>--repo2</code> and <code>--password2</code> – valid in older versions of <code>restic</code>, but unrecognised by version <code>0.17</code>. The command errored out, the wrapper pinged the failure endpoint, and I had my first proof that the dead-man's switch worked. Switching to the modern <code>copy --from-repo</code> syntax put that right.</p>
+<p>Backing up my Gitea instance brought its own snag. Piping the database dump straight through <code>docker exec</code> <code>stdout</code> left me with a truncated 1 KB zip file containing no actual data. The fix was mechanical: dump to a temporary file inside the container, extract it with <code>docker cp</code>, and abort the run if the resulting archive is smaller than 64 KB.</p>
+<p>Once those fixes were in place, the first offsite run to make headway hit Google's API rate limits (<code>rateLimitExceeded</code>). Fortunately, <code>restic</code> copies are resumable, and the second attempt completed a 14.96 GiB transfer across three snapshots without issue.</p>
+<h2>The Ghost in the Machine</h2>
+<p>Everything seemed settled until 15 November 2026, when I expanded the backup scope to include a new notes vault and ran a manual test of the offsite pipeline. It refused to run: the remote repository was locked.</p>
+<pre><code>restic unlock
+</code></pre>
+<p>That single command cleared the lock, and the next run went straight through. Only when I checked the logs for the preceding weeks did I realise how long the fault had been sitting there. Every single offsite copy since 2 September 2026 had failed.</p>
+<p>On the surface, nothing had looked broken. Local snapshots were fine, and my restores 'worked' because they pulled from the local repository. Had my house burnt down in October, however, all my data would have been ash.</p>
+<p>The culprit was a stale lock file on the Google Drive repository, left behind by a process that had died weeks earlier. Because <code>restic</code> is conservative by design, it refuses to write to a locked repository and will not assume on its own that a lock is stale.</p>
+<h2>Why Didn't I Hear About It?</h2>
+<p>This is the uncomfortable part. The script runs under <code>set -euo pipefail</code> with an exit trap, so a failed copy aborts the run and the trap pings the failure endpoint. On paper – just as I had seen in July – the switch should have gone off every single night. Whether those pings landed somewhere I was not looking, or never landed at all, I cannot say: my system journal no longer goes back far enough to tell me.</p>
+<p>What I do know is the shape of the blind spot. Local snapshots kept succeeding, restores from the local repository kept working, and every time I checked, things looked fine. Putting a job with two destinations behind a single green-or-red signal tells you remarkably little about which one is actually healthy.</p>
 <h2>The Takeaway</h2>
-<p>A backup you have not restored is just a hope. But more subtly, a local backup that works while your offsite copy silently fails gives you false confidence in exactly the scenario where you need it most: total site loss.</p>
+<p>A backup you have not restored is just a hope. More subtly, a local backup that works while its offsite counterpart silently fails breeds false confidence for the exact scenario where you need it most: total site loss.</p>
 <ul>
-<li><strong>Watch per-destination status:</strong> Do not trust an overall job exit code if multiple targets are involved. Verify each one independently.</li>
-<li><strong>"Local OK" masks "Offsite Broken":</strong> Local restores will always work if the local disk is healthy. This hides offsite failures until it is too late to notice via manual testing, unless you have automated per-target alerts.</li>
-<li><strong>Stale locks are a known failure mode:</strong> a process that dies while holding a restic lock blocks that repository until someone runs <code>restic unlock</code>.</li>
+<li>
+<p><strong>Watch per-destination status:</strong> Do not trust an overall job exit code when multiple targets are involved. Verify each one independently.</p>
+</li>
+<li>
+<p><strong>'Local OK' masks 'Offsite Broken':</strong> Local restores will always succeed so long as the local disk is healthy, hiding offsite failures from manual testing unless automated per-target alerts are in place.</p>
+</li>
+<li>
+<p><strong>Stale locks are a known failure mode:</strong> A process that dies while holding a <code>restic</code> lock blocks that repository until someone runs <code>restic unlock</code>.</p>
+</li>
 </ul>
-<p>The offsite copy has been running again since 15 November. Ten weeks of exposure, and the only reason I found it was that I happened to be adding something new to the backup.</p>
+<p>The offsite copy has been running again since 15 November. Ten weeks of exposure – and the only reason I found it was that I happened to be adding a new notes vault to the backup.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/secret-leak.html"><span>← Previous</span>I leaked my secrets to GitHub. Here is the cleanup</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/second-brain.html"><span>Next →</span>A self-hosted second brain</a></nav>
   </div>
 </article>
@@ -108,7 +113,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

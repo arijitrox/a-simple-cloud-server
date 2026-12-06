@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/lessons-roundup.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,45 +64,32 @@
     <h1>Homelab lessons I learned the hard way</h1>
     <p class="post-meta">November 21, 2026 · Arijit Roy</p>
 
-<p>Looking back over the last few months of running this homelab, one pattern stands out. Almost none of my real outages were loud. There was no smoke and no screaming alarm. Things stopped working quietly, sometimes for weeks, while everything looked fine from wherever I happened to be standing.</p>
-
-<p>I validate GPUs for a living, so I am used to instruments that catch every anomaly. At home, I had been relying on "it seems fine" far more than I would admit at work. These are the lessons, each linked to the full story where there is one.</p>
-
+<p>Over the last few months of running this homelab, one pattern has stood out: almost none of my real outages were loud. There was no smoke and no screaming alarm. Things simply stopped working quietly, sometimes for weeks, while everything looked fine from wherever I happened to be standing.</p>
+<p>I validate GPUs for a living, so my day job relies on instruments built to catch every anomaly. At home, I had been coasting on "it seems fine" far more than I would ever admit at work. These are the lessons from closing that gap, each linked to the full story where there is one.</p>
 <h2>1. A failure a human papers over is still a failure</h2>
-<p>For months, every boot dropped into emergency mode, and whoever was at the console pressed Ctrl-D and moved on. The first time nobody was there, the server sat dead for a day and a half. <a href="/blog/emergency-mode.html">My server spent 36 hours in emergency mode</a>.</p>
-
+<p>For months, every boot dropped straight into emergency mode, and whoever was at the console simply pressed Ctrl-D and got on with things. The first time nobody was there to oblige, the server sat dead for a day and a half. <a href="/blog/emergency-mode.html">My server spent 36 hours in emergency mode</a>.</p>
 <h2>2. Airflow is architecture, and a oneshot never rechecks</h2>
-<p>Three consumer GPUs in one case, one SDXL image and a kernel thermal kill. The fan floor I added at boot was later silently lost after a GPU fault, while systemd still reported the service as fine. <a href="/blog/thermal-shutdown.html">One SDXL image hit 110 °C</a>.</p>
-
+<p>Pack three consumer GPUs into one case and a single SDXL image can end in a kernel thermal kill. The fan floor I added at boot was later lost silently after a GPU fault, all while systemd carried on reporting the service as fine. <a href="/blog/thermal-shutdown.html">One SDXL image hit 110 °C</a>.</p>
 <h2>3. There is always a second timeout</h2>
-<p>I raised the LLM timeout to hours. A separate five-minute watchdog kept killing the job anyway, about 35 times in a month, and the failure alerts never reached me. <a href="/blog/silent-cron.html">A month of silent cron failures</a>.</p>
-
+<p>I raised the LLM timeout to hours, only for a separate five-minute watchdog to keep killing the job anyway. It happened about 35 times in a month, and the failure alerts never reached me. <a href="/blog/silent-cron.html">A month of silent cron failures</a>.</p>
 <h2>4. Monitor each backup destination, not the job</h2>
-<p>Local snapshots succeeded every night, so restores worked and nothing looked wrong. The offsite copy had been blocked by a stale lock for ten weeks. <a href="/blog/restic-lock.html">My offsite backup was dead for 10 weeks</a>.</p>
-
-<h2>5. Rotate first, purge second</h2>
-<p>Rewriting git history does not un-leak a secret that somebody may already have copied. Killing the credential does. <a href="/blog/secret-leak.html">I leaked my secrets to GitHub</a>.</p>
-
-<h2>6. Benchmark the advice on your own hardware</h2>
-<p>Quantising the KV cache is standard long-context advice. On my RDNA2 cards it made inference about three times slower, and it saved memory I did not need. <a href="/blog/kv-cache.html">Quantising the KV cache made it 3× slower</a>.</p>
-
-<h2>7. Measure; do not trust comments</h2>
-<p>A comment in my compose file said "128k fits fully". That was true for one model and false for another, and I nearly blamed thermals for the slowdown. Ollama's <code>/api/ps</code> tells you what is actually resident. <a href="/blog/long-context.html">Why one model gets 128k context for free</a>.</p>
-
-<h2>8. Check the other GPU users before blaming the GPU</h2>
-<p>A collapse in prefill speed looked exactly like thermal throttling on my hottest card. It was ComfyUI quietly sharing the same GPUs. With it stopped, the same model ran at full speed. Now, when throughput drops, the first thing I check is what else is running.</p>
-
-<h2>9. Docker-published ports bypass ufw</h2>
-<p>Docker writes its own firewall rules, so a published port is reachable even when ufw says it should not be. On my server only one port is published now: the model API. Object storage used to be the second, until I <a href="/blog/christmas-cleanup.html">removed it</a>. Everything else is reached through the reverse proxy by container name.</p>
-
-<h2>10. Single-file bind mounts and the inode swap</h2>
-<p>My Caddy config is bind-mounted into its container as a single file. Many editors save by writing a new file and renaming it over the old one, which creates a new inode. The container's mount still points at the old one, so a reload reports "config is unchanged". Restarting the container picks up the new file.</p>
-
-<h2>11. Pin risky images, and never pin backward</h2>
-<p>The services that could hurt me on a bad upgrade are pinned to a version tag, and I read the release notes before bumping them. Some of them migrate their database forward on start-up, which means an older version may not be able to read the upgraded schema. A rollback is not always a safe undo.</p>
-
+<p>Local snapshots succeeded every night, so restores worked and nothing looked amiss. Meanwhile, a stale lock had been blocking the offsite copy for ten weeks. <a href="/blog/restic-lock.html">My offsite backup was dead for 10 weeks</a>.</p>
+<h2>5. Benchmark the advice on your own hardware</h2>
+<p>Quantising the KV cache is standard long-context advice. On my RDNA2 cards, it made inference about three times slower while saving memory I did not need. <a href="/blog/kv-cache.html">Quantising the KV cache made it 3× slower</a>.</p>
+<h2>6. Measure; do not trust comments</h2>
+<p>A comment in my compose file promised "128k fits fully". That held true for one model and was false for another, and the slowdown nearly had me blaming thermals. Checking Ollama's <code>/api/ps</code> tells you what is actually resident. <a href="/blog/long-context.html">Why one model gets 128k context for free</a>.</p>
+<h2>7. Check the other GPU users before blaming the GPU</h2>
+<p>When prefill speed collapsed, it looked just like thermal throttling on my hottest card. In reality, ComfyUI was quietly sharing the same GPUs; with it stopped, the same model ran at full speed. Whenever throughput drops now, the first thing I check is what else is running.</p>
+<h2>8. Docker-published ports bypass ufw</h2>
+<p>Because Docker writes its own firewall rules, a published port stays reachable even when ufw says it should not be. Only one port is published on my server now: the model API. Object storage used to be the second, until I <a href="/blog/christmas-cleanup.html">removed it</a>. Everything else goes through the reverse proxy by container name.</p>
+<h2>9. Single-file bind mounts and the inode swap</h2>
+<p>My Caddy config is bind-mounted into its container as a single file. Many editors save by writing a new file and renaming it over the original, which creates a new inode while the container's mount still points at the old one. A reload duly reports "config is unchanged"; restarting the container picks up the new file.</p>
+<h2>10. Rotate first, purge second</h2>
+<p>Rewriting git history does not un-leak a secret that somebody may already have copied; killing the credential does. Purging the history comes second. <a href="/blog/secret-leak.html">I leaked my secrets to GitHub</a>.</p>
+<h2>11. Pin risky images, and never pin backwards</h2>
+<p>Services that could hurt me on a bad upgrade stay pinned to a version tag, and I read the release notes before bumping them. Some migrate their database forward on start-up, meaning an older version may not be able to read the upgraded schema. A rollback is not always a safe undo.</p>
 <h2>The common thread</h2>
-<p>Every one of these was found late because nothing shouted. The fix was rarely clever. It was usually one more check that looks at the real state of things instead of the expected state. I now assume silence means "not yet verified", not "fine".</p>
+<p>Every one of these was caught late because nothing shouted. The fix was rarely clever: usually just one extra check of the real state of things rather than the expected state. I no longer take a quiet homelab to mean "fine". Silence just means "not yet verified".</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/second-brain.html"><span>← Previous</span>A self-hosted second brain</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/christmas-cleanup.html"><span>Next →</span>An early Christmas clean-up</a></nav>
   </div>
 </article>
@@ -116,7 +102,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/openclaw.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,32 +64,33 @@
     <h1>Running an AI agent gateway on my own models</h1>
     <p class="post-meta">June 20, 2026 · Arijit Roy</p>
 
-<p>I added OpenClaw as the gateway for my local stack recently, intending to keep everything behind Caddy and Cloudflare Tunnels without exposing ports directly. The goal was simple: use Ollama serving Qwen 3.5 27B locally via ROCm on AMD GPUs, with OpenClaw handling the orchestration.</p>
-
+<p>I recently added OpenClaw as the gateway for my local stack, intending to keep everything behind Caddy and Cloudflare Tunnels without exposing ports directly. On paper, the brief was straightforward: serve Qwen 3.5 27B locally through Ollama via ROCm on AMD GPUs, and leave the orchestration to OpenClaw. Getting it working, however, meant discovering that my model was thinking itself into an idle timeout, <code>:latest</code> trailed behind beta, and local search fails in silence.</p>
 <h2>The Setup</h2>
-<p>I added an <code>openclaw-gateway</code> container to the AI stack on <code>cloud-net</code>, pointing Caddy at port 18789 for external access via a dedicated subdomain. The configuration and authentication secrets are mounted from host storage directories rather than baked into images.</p>
-<p>The integration with Ollama required specific attention to network resolution. Since both containers share the same Docker network, OpenClaw could resolve <code>http://ollama:11434</code> directly as its base URL. A critical detail here is that you must not append a <code>/v1</code> suffix when pointing at Ollama’s native API endpoint.</p>
-<p>I also took the opportunity to audit the repository for security hygiene during this setup phase. This involved rotating several leaked secrets, including those for Postgres and MinIO, and removing a Gitea runner service that had been crash-looping due to missing configuration files. Removing it eliminated an unnecessary Docker socket mount.</p>
-
+<p>I started by adding an <code>openclaw-gateway</code> container to the AI stack on <code>cloud-net</code>, pointing Caddy at port <code>18789</code> for external access via a dedicated subdomain. Configuration and authentication secrets are mounted from host storage directories rather than baked into images.</p>
+<p>Wiring OpenClaw to Ollama needed specific attention to network resolution. Because both containers share the same Docker network, OpenClaw could resolve <code>http://ollama:11434</code> directly as its base URL. One critical detail: you must not append a <code>/v1</code> suffix when pointing at Ollama’s native API endpoint.</p>
+<p>During this setup phase, I also audited the repository for security hygiene – rotating several leaked secrets, including Postgres and MinIO, and removing a Gitea runner service crash-looping from missing configuration files. Dropping it eliminated an unnecessary Docker socket mount.</p>
 <h2>The Idle Timeout Trap</h2>
-<p>The most persistent issue arose from the choice of model. I selected <code>qwen3.5:27b</code>, which is classified as a reasoning model. By default, OpenClaw enables "thinking" for these models at a medium intensity level.</p>
-<p>The problem was that this silent thinking period exceeded OpenClaw’s 120-second idle watchdog threshold. The gateway would kill the connection because it received no tokens, surfacing a confusing "no response from model" error in the UI.</p>
-
+<p>The most persistent snag came down to my choice of model: <code>qwen3.5:27b</code>. Instead of answering, requests hung in silence until the gateway dropped them, surfacing a confusing <code>"no response from model"</code> error in the UI.</p>
+<p>The culprit was a quiet clash of defaults. Because <code>qwen3.5:27b</code> is classified as a reasoning model, OpenClaw enables <code>"thinking"</code> for these models by default at a medium intensity level. That silent thinking period exceeded OpenClaw’s 120-second idle watchdog threshold; receiving no tokens, the gateway killed the connection.</p>
 <ul>
-<li><strong>The Symptom:</strong> Requests hanging for nearly two minutes before failing with an idle timeout error.</li>
-<li><strong>The Cause:</strong> The model’s internal reasoning channel emitting no visible tokens during the "thinking" phase.</li>
-<li><strong>The Fix:</strong> Disabling default thinking via configuration: <code>openclaw config set agents.defaults.thinkingDefault off</code>.</li>
+<li>
+<p><strong>The Symptom:</strong> Requests hanging for nearly two minutes before failing with an idle timeout error.</p>
+</li>
+<li>
+<p><strong>The Cause:</strong> The model’s internal reasoning channel emitting no visible tokens during the <code>"thinking"</code> phase.</p>
+</li>
+<li>
+<p><strong>The Fix:</strong> Disabling default thinking via configuration:</p>
+</li>
 </ul>
-
-<p>After applying this change and restarting the container, the same model responded in under a second instead of timing out. With thinking enabled, I saw response times exceeding 98 seconds with empty output before failure. With it disabled, the latency dropped to roughly 0.8 seconds.</p>
-
+<pre><code>openclaw config set agents.defaults.thinkingDefault off
+</code></pre>
+<p>After applying that change and restarting the container, the stall vanished. With thinking enabled, responses exceeded 98 seconds with empty output before failing; with it disabled, the same model answered in under a second instead of timing out, dropping latency to roughly 0.8 seconds.</p>
 <h2>Pinning Versions and Plugins</h2>
-<p>A second subtle trap involves version management. The OpenClaw image was initially pinned to a specific beta tag (<code>2026.7.1</code>) rather than <code>:latest</code>.</p>
-<p>The reason lay in the web search functionality. I wanted to use self-hosted SearXNG instead of a paid API provider. The official plugin for this requires a specific minimum version of OpenClaw’s plugin API. At the time, <code>:latest</code> tracked an older stable line that lacked this support.</p>
-<p>Furthermore, configuring local providers is not automatic. You must explicitly set the provider in the configuration and ensure bundled plugins are allowed to discover it. Without these explicit settings, OpenClaw silently fails to find any available search backend.</p>
-
+<p>Web search brought a second, subtler trap in version management. Because I favoured using self-hosted SearXNG over a paid API provider, I needed the official plugin, which requires a specific minimum version of OpenClaw’s plugin API. At the time, <code>:latest</code> tracked an older stable line lacking that support, so I initially pinned the OpenClaw image to a specific beta tag (<code>2026.7.1</code>) rather than <code>:latest</code>.</p>
+<p>Even on the right tag, configuring local providers is not automatic. You must explicitly set the provider in the configuration and ensure bundled plugins are allowed to discover it; omit those explicit settings, and OpenClaw silently fails to find any available search backend.</p>
 <h2>Honest Takeaway</h2>
-<p>If you are building something similar, verify your idle timeout settings against your specific model’s behavior before blaming infrastructure. And be cautious with version pins—sometimes the "latest" tag is actually a downgrade for critical features like plugin compatibility.</p>
+<p>If you are building something similar, verify your idle timeout settings against your specific model’s behaviour before blaming infrastructure. And be cautious with version pins – for critical features like plugin compatibility, the <code>"latest"</code> tag can quietly turn out to be a downgrade.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/secrets-twice.html"><span>← Previous</span>I cleaned up my secrets twice</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/hello.html"><span>Next →</span>Why I self-host my own AI</a></nav>
   </div>
 </article>
@@ -103,7 +103,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://arijitroy.com/blog/kv-cache.html" />
   <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=73be8eb4" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=803c04ee" />
 </head>
 <body>
 
@@ -49,7 +49,6 @@
             <div class="nav-drop-group">
               <span class="nav-drop-label">Monitoring</span>
               <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
-              <a href="/lab.html"><span class="dot"></span>Lab console</a>
             </div>
           </div>
           <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
@@ -65,57 +64,51 @@
     <h1>Quantising the KV cache made it 3× slower</h1>
     <p class="post-meta">August 19, 2026 · Arijit Roy</p>
 
-<p>I spent a while chasing a ghost in my homelab, convinced that I had found a free performance boost for long-context inference. The internet was loud about this trick: quantise your Key-Value cache to 8-bit integers and watch your memory usage drop by half. It sounded like exactly what I needed. My setup is not ideal for heavy AI workloads; it is three Radeon RX 6700 XTs, consumer-grade RDNA2 silicon that I have coaxed into serving large language models via ROCm. The promise was simple: less VRAM pressure, faster context handling, and a smoother experience when the model needs to remember everything you said ten minutes ago.</p>
-
-<p>I am used to measuring hardware for a living at AMD, so my instinct is always to verify before I believe. But this time, the numbers came back with a punchline that left me staring at the terminal in disbelief. The "optimisation" made things three times slower. Not slightly slower. Three times.</p>
-
+<p>I spent a while chasing a ghost in my homelab, convinced that I had found a free performance boost for long-context inference. Across the internet, the pitch was loud: quantise your Key-Value (KV) cache to 8-bit integers and watch your memory usage drop by half.</p>
+<p>On paper, it sounded like exactly what I needed. My setup is hardly ideal for heavy AI workloads; it consists of three Radeon RX 6700 XTs, consumer-grade RDNA2 silicon that I have coaxed into serving large language models via ROCm. The promise was simple: less VRAM pressure, faster context handling, and a smoother experience when a model needs to remember everything you said ten minutes ago.</p>
+<p>Measuring hardware is what I do for a living, so my instinct is always to verify before I believe. Even so, I was not prepared for numbers that came back with a dry punchline and left me staring at the terminal in disbelief.</p>
 <h2>The Setup and the Trap</h2>
-
-<p>The models run under Ollama, in Docker, on the three cards.</p>
-
-<p>The specific configuration that tripped me up involved context length management. I wanted to push the limits of what these cards could handle without swapping memory out to RAM, which would bring generation speeds to a crawl. So, I set <code>OLLAMA_CONTEXT_LENGTH=131072</code>. That is 128k tokens. On paper, that seems like an ambitious number for three consumer GPUs with roughly 30&nbsp;GB of VRAM combined in total.</p>
-
-<p>I also enabled flash attention by setting <code>OLLAMA_FLASH_ATTENTION=1</code>, which helps manage the memory layout during inference. I kept the model warm with a <code>KEEP_ALIVE</code> timer set to 60 minutes, so it does not have to reload weights every time I open a chat window.</p>
-
-<p>There is one silent killer in this configuration that nearly cost me another day of debugging: the Modelfile. If you define a context length inside your model’s definition file using <code>num_ctx</code>, it will silently override the environment variable <code>OLLAMA_CONTEXT_LENGTH</code>. It does not throw an error. It just quietly uses whatever number is in that file, regardless of what your system-wide settings say. I had to ensure my Modelfiles were clean before trusting any benchmark results.</p>
-
+<p>All three cards serve models under Ollama, running in Docker, with roughly 30 GB of combined VRAM in total.</p>
+<p>Where things get delicate on consumer GPUs is context length management. I wanted to test the upper limits of what these three cards could handle without swapping memory out to RAM, which drags generation speeds to a crawl. To push that boundary, I aimed for a 128k-token window – an ambitious target on paper for roughly 30 GB of VRAM – and enabled flash attention to help manage the memory layout during inference:</p>
+<pre><code>OLLAMA_CONTEXT_LENGTH=131072
+OLLAMA_FLASH_ATTENTION=1
+</code></pre>
+<p>I also kept the model warm with a <code>KEEP_ALIVE</code> timer set to 60 minutes, sparing it from reloading weights every time I opened a chat window.</p>
+<p>Before I could trust a single measurement, however, one quiet configuration trap nearly cost me another day of debugging: the <code>Modelfile</code>. If you define a context length inside a model’s definition file using <code>num_ctx</code>, it silently overrides the <code>OLLAMA_CONTEXT_LENGTH</code> environment variable. Nothing throws an error; Ollama quietly uses whatever number sits in that file, regardless of what your system-wide settings say. Scrubbing my <code>Modelfiles</code> clean was essential before taking any benchmark seriously.</p>
 <h2>The Benchmark Reality Check</h2>
-
-<p>I selected <code>gemma4:26b-a4b</code> for this test because it is a model that fits comfortably in the VRAM of my three GPUs, yet still demands significant resources when handling long contexts. I ran two identical tests at 128k context length.</p>
-
-<p>In the first run, I used standard half-precision floating point (<code>f16</code>) for the KV cache. This is the default and generally what you expect from modern hardware. The results were solid:</p>
+<p>I chose <code>gemma4:26b-a4b</code> for testing because it fits comfortably into the VRAM of my three GPUs, yet still demands significant resources when handling long contexts. With the environment clean, I ran two identical tests at a 128k context length.</p>
+<p>For the baseline run, I left the KV cache at standard half-precision floating point (<code>f16</code>), the default that modern hardware generally expects. Performance was solid:</p>
 <ul>
-    <li>Prefill speed: 668 tokens per second.</li>
-    <li>Generation speed: 29.4 tokens per second.</li>
+<li>
+<p>Prefill speed: 668 tokens per second</p>
+</li>
+<li>
+<p>Generation speed: 29.4 tokens per second</p>
+</li>
 </ul>
-
-<p>In the second run, I applied the advice from CUDA-centric tuning guides. I set <code>OLLAMA_KV_CACHE_TYPE=q8_0</code>. The theory is that by quantising the cache to 8-bit integers, you halve the memory footprint of the KV cache. For models where context length pushes VRAM limits, this should allow larger contexts or leave more room for other operations.</p>
-
-<p>The results were catastrophic:</p>
+<p>For the second run, I applied the standard recommendation from CUDA-centric tuning guides and quantised the cache to 8-bit integers:</p>
+<pre><code>OLLAMA_KV_CACHE_TYPE=q8_0
+</code></pre>
+<p>The theory is straightforward: halving the memory footprint of the KV cache relieves pressure where context length pushes against VRAM limits, either unlocking larger windows or leaving headroom for other operations.</p>
+<p>In practice, the numbers collapsed:</p>
 <ul>
-    <li>Prefill speed: 240 tokens per second.</li>
-    <li>Generation speed: 9.7 tokens per second.</li>
+<li>
+<p>Prefill speed: 240 tokens per second</p>
+</li>
+<li>
+<p>Generation speed: 9.7 tokens per second</p>
+</li>
 </ul>
-
-<p>I was nearly three times slower in both prefill and generation phases. The memory savings were real, but the performance penalty was severe enough to render the "optimisation" useless for my use case.</p>
-
-<h2>Why RDNA2 Chokes on Quantised Caches</h2>
-
-<p>If you are coming from an NVIDIA background, this result might seem counter-intuitive. On many modern GPUs, quantising the KV cache is a standard move to extend context windows without sacrificing too much speed. That advice is usually written and measured on NVIDIA hardware, where the cost of unpacking the cache is small enough to ignore.</p>
-
-<p>My RDNA2 cards do not have those specific advantages in this workflow. When Ollama requests a quantised KV cache, the GPU must read the data as <code>q8_0</code>, dequantise it back to a usable format for calculation, and then proceed with attention operations. On every single pass through the context window, that conversion happens repeatedly.</p>
-
-<p>That repeated dequantisation is the best explanation I have for the slowdown. I have not profiled the kernels to prove it, but the size of the penalty, the same in prefill and in generation, fits a cost paid on every pass. RDNA2's matrix throughput is weak to begin with, so any extra work in the attention path shows up immediately.</p>
-
-<p>Furthermore, I realised that quantisation bought me nothing in terms of capacity. The <code>f16</code> version already fit within my VRAM constraints at 128k context length . There was no memory pressure forcing a swap or a crash. By switching to <code>q8_0</code>, I did not unlock new capabilities; I simply paid a steep tax for space I did not need.</p>
-
+<p>The "optimisation" had made things nearly three times slower across both prefill and generation phases. Not slightly slower – three times. While the memory savings were real, the throughput penalty was severe enough to render the tweak useless for my use case.</p>
+<h2>Why Quantised Caches Backfired on RDNA2</h2>
+<p>If you come from an NVIDIA background, a regression that steep will look counter-intuitive. On many modern GPUs, quantising the KV cache is a routine move to extend context windows without giving up much speed. That guidance, however, is usually written and measured on NVIDIA hardware, where the cost of unpacking a quantised cache is small enough to ignore.</p>
+<p>My RDNA2 cards do not share those specific advantages in this workflow. When Ollama uses a quantised KV cache, the GPU has to read the data as <code>q8_0</code>, dequantise it back into a usable format for calculation, and only then proceed with attention operations. On every single pass through the context window, that conversion happens all over again.</p>
+<p>Repeated dequantisation is the best explanation I have for the slowdown. I have not profiled the kernels to prove it, yet the symmetry of the penalty – matching across both prefill and generation – fits a fixed cost paid on every pass. Because consumer RDNA2 silicon operates with modest matrix throughput to begin with, any extra work added to the attention path shows up immediately.</p>
+<p>Stepping back, I also realised that quantisation had bought me nothing in capacity. At a 128k context length, the <code>f16</code> version already fitted within my VRAM constraints, with no memory pressure forcing a swap or a crash. Switching to <code>q8_0</code> did not unlock any new capabilities; I had simply paid a steep tax for spare space I did not need.</p>
 <h2>The Takeaway</h2>
-
-<p>This experience reinforced something that is easy to forget when you are deep in the weeds of configuration files: generic tuning advice often assumes NVIDIA hardware. The CUDA ecosystem has such massive mindshare that many "best practices" are written with those cards as the implicit baseline.</p>
-
-<p>If you are running AMD GPUs, or any non-NVIDIA silicon for that matter, do not copy-paste environment variables without testing them on your specific stack. Memory savings are only worth it if you are actually memory-bound. If your model fits in VRAM at full precision, quantising the KV cache may introduce latency penalties that outweigh the benefits.</p>
-
-<p>I have reverted my configuration to <code>f16</code>. The hum of the server is quiet again, and the tokens are flowing at a pace I can actually read. Sometimes, the best optimisation is knowing when not to change anything. But first, you have to run the numbers on your own hardware.</p>
+<p>When you are deep in the weeds of configuration files, it is easy to forget how often generic tuning advice assumes NVIDIA hardware. Because the CUDA ecosystem holds such massive mindshare, many "best practices" are written with those cards as the implicit baseline.</p>
+<p>If you are running AMD GPUs – or any other non-NVIDIA silicon – do not copy-paste environment variables without testing them on your own stack first. Memory savings are only worth pursuing when you are genuinely memory-bound. If your model already fits in VRAM at full <code>f16</code> precision, quantising the KV cache can introduce latency penalties that outweigh any benefit.</p>
+<p>I have reverted my configuration to <code>f16</code>. The hum of the server is quiet again, and tokens are flowing at a pace I can actually read. Sometimes, the best optimisation is knowing when not to change anything – though first, you have to run the numbers on your own hardware.</p>
     <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/photography-pipeline.html"><span>← Previous</span>How my photos get from Flickr to this site</a><a class="pn-all" href="/blog/">All posts</a><a class="pn-next" href="/blog/long-context.html"><span>Next →</span>Why one model gets 128k context for free</a></nav>
   </div>
 </article>
@@ -128,7 +121,6 @@
       <li><a href="https://github.com/arijitrox">GitHub</a></li>
       <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
       <li><a href="/blog/feed.xml">RSS</a></li>
-      <li><a href="/lab.html">Lab console</a></li>
     </ul>
   </div>
 </footer>

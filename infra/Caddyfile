@@ -64,7 +64,7 @@ monitor.arijitroy.com {
     reverse_proxy host.docker.internal:19999
 }
 
-# Personal website (apex + www) — /lab.html is the old dashboard
+# Personal website (apex + www)
 arijitroy.com {
     tls internal
     reverse_proxy homepage:80
