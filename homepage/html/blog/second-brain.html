@@ -97,6 +97,9 @@ git add -A &amp;&amp; git commit -q -m "auto: $(date -Is)"</code></pre>
 </li>
 </ul>
 <p>Search stays deliberately simple too: plain Python string matching and regular expressions across the Markdown files, with no vector database and no index to keep synchronised. For a personal vault, scanning the files directly is fast enough, and it keeps strictly to the plain-files rule.</p>
+<h2>Update: the work laptop</h2>
+<p>On 1 December my work laptop joined, and for that one machine Obsidian Sync came back instead of Syncthing. The server now runs a headless Obsidian Sync client against a separate copy of the vault, and Unison keeps a filtered, two-way bridge between that copy and the hub. The laptop only sees what the filter lets through, and every change still lands in the same hub, Git history and backups as everything else.</p>
+
 <h2>The Takeaway</h2>
 <p>Ultimately, this architecture relies on three distinct layers covering three failure modes: Syncthing versioning guards against immediate accidental overwrites; Git maintains a granular history of changes for diff-based recovery; and <code>restic</code> preserves an offsite snapshot if the server disk fails or I make a catastrophic manual error.</p>
 <p>The broader lesson, though, is not about technology – it is about trust. Plain files outlive apps. Store your thoughts in formats readable by any text editor on earth, and they never depend on a vendor's roadmap or pricing model. And when giving AI access to personal data, guardrails belong in the code that enforces permissions, not in prompts hoping for compliance.</p>
