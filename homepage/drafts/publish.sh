@@ -13,4 +13,4 @@ PY
 # cache-bust site.css / site.js by content hash (Cloudflare caches them 4h)
 python3 postnav.py
 cd ../html
-for a in css/site.css js/site.js; do h=$(md5sum assets/$a | cut -c1-8); grep -rl "/assets/$a" --include=*.html . | xargs sed -i -E "s#/assets/$a(\?v=[0-9a-f]+)?\"#/assets/$a?v=$h\"#g"; done
+for a in css/site.css js/site.js js/chat.js; do h=$(md5sum assets/$a | cut -c1-8); grep -rl "/assets/$a" --include=*.html . | xargs sed -i -E "s#/assets/$a(\?v=[0-9a-f]+)?\"#/assets/$a?v=$h\"#g"; done

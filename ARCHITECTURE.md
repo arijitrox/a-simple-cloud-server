@@ -90,6 +90,7 @@ bridge. Driven by the root `Makefile` (`make up/down/update/ps`) with `.env` at 
 | | searxng | `searxng/searxng` | — | Private search for RAG |
 | | redis | `redis:8-alpine` | — | SearXNG cache |
 | | discord-bot | `discord-bot:local` (built, `ai/discord-bot/`) | — | DM-only Discord bot → Ollama (`qwen3.8:27b`) with `web_search` (SearXNG), `generate_image` (ComfyUI SDXL) and `run_python` tools. Answers `DISCORD_ALLOWED_USERS` only; outbound websocket, no route |
+| homepage | site-chat | `site-chat:local` (built, `homepage/site-chat/`) | `arijitroy.com/api/chat` (via the homepage httpd proxy) | Public chat box on the website → main Ollama (`qwen3.5:4b`, fixed) with `web_search` (SearXNG) and `generate_image` (ComfyUI SDXL). All limits (rate, size, daily budgets, image blocklist) live in `app.py`; kill switch `SITE_CHAT_ENABLED=0` / `SITE_CHAT_IMAGES=0` in `.env`. On the internal `sitechat-net` only, so it reaches ollama/searxng/comfyui and nothing else |
 | | discord-sandbox | same image, `sandbox.py` | — | Runs `run_python`: `network_mode: none`, Unix socket to the bot, 30 s CPU / 512 MB rlimits, read-only, no caps |
 | | kokoro | `remsky/kokoro-fastapi-cpu` | — | TTS for Open-WebUI (CPU) |
 | | speaches | `speaches-ai/speaches` | — | Whisper STT for Open-WebUI (CPU) |

@@ -1,152 +1,158 @@
 {
- "emergency-mode": {
-  "kicker": "Homelab",
-  "title": "My server spent 36 hours in emergency mode",
-  "desc": "An empty ZFS cache file, a boot chain nobody noticed, and the unattended reboot that finally exposed it.",
-  "date": "2026-10-14"
- },
- "kv-cache": {
-  "kicker": "AI",
-  "title": "Quantising the KV cache made it 3× slower",
-  "desc": "Popular long-context advice, measured on RDNA2: q8_0 cost me two thirds of my throughput.",
-  "date": "2026-08-19"
- },
- "mcp-homelab": {
-  "kicker": "Security",
-  "title": "Giving Claude safe access to my homelab",
-  "desc": "An MCP server with no shell, verified identity on every call, and a default of failing closed.",
-  "date": "2026-11-07"
- },
- "silent-cron": {
-  "kicker": "AI",
-  "title": "A month of silent cron failures",
-  "desc": "There is always a second timeout. Mine killed a daily agent job 35 times without a single alert.",
-  "date": "2026-10-20"
- },
- "thermal-shutdown": {
-  "kicker": "Hardware",
-  "title": "One SDXL image hit 110 °C",
-  "desc": "Three consumer GPUs in one case, a kernel thermal kill, and why I still said no to a louder fan curve.",
-  "date": "2026-11-03"
- },
- "restic-lock": {
-  "kicker": "Homelab",
-  "title": "My offsite backup was dead for 10 weeks",
-  "desc": "Local snapshots were fine, so nobody looked. A stale restic lock and what I monitor now.",
-  "date": "2026-11-16"
- },
- "secret-leak": {
-  "kicker": "Security",
-  "title": "I leaked my secrets to GitHub. Here is the cleanup",
-  "desc": "Rotate first, purge second, and live with two git histories that share no ancestor.",
-  "date": "2026-11-11"
- },
- "rocm-rdna2": {
-  "kicker": "Hardware",
-  "title": "ROCm 7 on “unsupported” RDNA2",
-  "desc": "Running modern ROCm on RX 6700 XTs, and why detection is not the same as computing.",
-  "date": "2026-09-09"
- },
- "long-context": {
-  "kicker": "AI",
-  "title": "Why one model gets 128k context for free",
-  "desc": "Sliding-window attention versus dense KV cost, measured on 30 GB of consumer VRAM.",
-  "date": "2026-08-26"
- },
- "vllm-cpu": {
-  "kicker": "AI",
-  "title": "vLLM on a CPU-only EPYC",
-  "desc": "Learning the production serving stack without supported GPUs, plus the benchmark traps.",
-  "date": "2026-09-02"
- },
- "second-brain": {
-  "kicker": "Homelab",
-  "title": "A self-hosted second brain",
-  "desc": "Plain Markdown, Syncthing, git and restic. No sync subscription and no database.",
-  "date": "2026-11-19"
- },
- "local-delegation": {
-  "kicker": "AI",
-  "title": "Delegating to local models to save API tokens",
-  "desc": "A routing table for idle GPUs, and why the expensive model should be the editor.",
-  "date": "2026-10-31"
- },
- "photography-pipeline": {
-  "kicker": "Photography",
-  "title": "How my photos get from Flickr to this site",
-  "desc": "A keyless oEmbed scrape, a Pillow resize step and a static gallery with no tracking.",
-  "date": "2026-07-22"
- },
- "lessons-roundup": {
-  "kicker": "Homelab",
-  "title": "Homelab lessons I learned the hard way",
-  "desc": "Most of my outages were silent, not loud. Eleven lessons in one place.",
-  "date": "2026-11-21"
- },
- "day-one": {
-  "kicker": "Homelab",
-  "title": "Day one: calculating pi on three GPUs",
-  "desc": "First smoke tests on the brand-new server: proving ROCm and PyTorch could see and use the GPUs.",
-  "date": "2026-02-05"
- },
- "six-stacks": {
-  "kicker": "Homelab",
-  "title": "From one compose file to six stacks",
-  "desc": "Splitting a monolith docker-compose into focused stacks with a Makefile and a shared network.",
-  "date": "2026-05-02"
- },
- "no-open-ports": {
-  "kicker": "Security",
-  "title": "A homelab with no open ports",
-  "desc": "Caddy, a Cloudflare Tunnel and Access: reaching home services without opening the router.",
-  "date": "2026-07-06"
- },
- "secrets-twice": {
-  "kicker": "Security",
-  "title": "I cleaned up my secrets twice",
-  "desc": "The April scrub that skipped rotation, and why it mattered in June.",
-  "date": "2026-06-16"
- },
- "plex-jellyfin": {
-  "kicker": "Media",
-  "title": "Why I retired Plex for Jellyfin",
-  "desc": "One media server instead of two, and the library conventions that keep it tidy.",
-  "date": "2026-10-18"
- },
- "auto-ingestor": {
-  "kicker": "Homelab",
-  "title": "Shipping files from my gaming PC to S3 at home",
-  "desc": "A small Python watcher that pushes new files into MinIO.",
-  "date": "2026-02-10"
- },
- "voice": {
-  "kicker": "AI",
-  "title": "Giving my local AI a voice",
-  "desc": "Kokoro text-to-speech and faster-whisper speech-to-text for Open WebUI, and the deploy gotchas.",
-  "date": "2026-07-08"
- },
- "openclaw": {
-  "kicker": "AI",
-  "title": "Running an AI agent gateway on my own models",
-  "desc": "OpenClaw on Ollama: setup, default model and what tripped me up.",
-  "date": "2026-06-20"
- },
- "hardening": {
-  "kicker": "Homelab",
-  "title": "A two-day hardening sprint",
-  "desc": "Pinned images, health checks, memory limits, fewer published ports and a backup bug.",
-  "date": "2026-07-05"
- },
- "going-public": {
-  "kicker": "Security",
-  "title": "Preparing a private repo to go public",
-  "desc": "Auditing exposure and dead files before opening the repository.",
-  "date": "2026-06-12"
- },
- "christmas-cleanup": {
-  "kicker": "Homelab",
-  "title": "An early Christmas clean-up",
-  "desc": "Fourteen days of logs decided what stays. Five services and five models went.",
-  "date": "2026-12-01"
- }
+  "emergency-mode": {
+    "kicker": "Homelab",
+    "title": "My server spent 36 hours in emergency mode",
+    "desc": "An empty ZFS cache file, a boot chain nobody noticed, and the unattended reboot that finally exposed it.",
+    "date": "2026-10-14"
+  },
+  "kv-cache": {
+    "kicker": "AI",
+    "title": "Quantising the KV cache made it 3× slower",
+    "desc": "Popular long-context advice, measured on RDNA2: q8_0 cost me two thirds of my throughput.",
+    "date": "2026-08-19"
+  },
+  "mcp-homelab": {
+    "kicker": "Security",
+    "title": "Giving Claude safe access to my homelab",
+    "desc": "An MCP server with no shell, verified identity on every call, and a default of failing closed.",
+    "date": "2026-11-07"
+  },
+  "silent-cron": {
+    "kicker": "AI",
+    "title": "A month of silent cron failures",
+    "desc": "There is always a second timeout. Mine killed a daily agent job 35 times without a single alert.",
+    "date": "2026-10-20"
+  },
+  "thermal-shutdown": {
+    "kicker": "Hardware",
+    "title": "One SDXL image hit 110 °C",
+    "desc": "Three consumer GPUs in one case, a kernel thermal kill, and why I still said no to a louder fan curve.",
+    "date": "2026-11-03"
+  },
+  "restic-lock": {
+    "kicker": "Homelab",
+    "title": "My offsite backup was dead for 10 weeks",
+    "desc": "Local snapshots were fine, so nobody looked. A stale restic lock and what I monitor now.",
+    "date": "2026-11-16"
+  },
+  "secret-leak": {
+    "kicker": "Security",
+    "title": "I leaked my secrets to GitHub. Here is the cleanup",
+    "desc": "Rotate first, purge second, and live with two git histories that share no ancestor.",
+    "date": "2026-11-11"
+  },
+  "rocm-rdna2": {
+    "kicker": "Hardware",
+    "title": "ROCm 7 on “unsupported” RDNA2",
+    "desc": "Running modern ROCm on RX 6700 XTs, and why detection is not the same as computing.",
+    "date": "2026-09-09"
+  },
+  "long-context": {
+    "kicker": "AI",
+    "title": "Why one model gets 128k context for free",
+    "desc": "Sliding-window attention versus dense KV cost, measured on 30 GB of consumer VRAM.",
+    "date": "2026-08-26"
+  },
+  "vllm-cpu": {
+    "kicker": "AI",
+    "title": "vLLM on a CPU-only EPYC",
+    "desc": "Learning the production serving stack without supported GPUs, plus the benchmark traps.",
+    "date": "2026-09-02"
+  },
+  "second-brain": {
+    "kicker": "Homelab",
+    "title": "A self-hosted second brain",
+    "desc": "Plain Markdown, Syncthing, git and restic. No sync subscription and no database.",
+    "date": "2026-11-19"
+  },
+  "local-delegation": {
+    "kicker": "AI",
+    "title": "Delegating to local models to save API tokens",
+    "desc": "A routing table for idle GPUs, and why the expensive model should be the editor.",
+    "date": "2026-10-31"
+  },
+  "photography-pipeline": {
+    "kicker": "Photography",
+    "title": "How my photos get from Flickr to this site",
+    "desc": "A keyless oEmbed scrape, a Pillow resize step and a static gallery with no tracking.",
+    "date": "2026-07-22"
+  },
+  "lessons-roundup": {
+    "kicker": "Homelab",
+    "title": "Homelab lessons I learned the hard way",
+    "desc": "Most of my outages were silent, not loud. Eleven lessons in one place.",
+    "date": "2026-11-21"
+  },
+  "day-one": {
+    "kicker": "Homelab",
+    "title": "Day one: calculating pi on three GPUs",
+    "desc": "First smoke tests on the brand-new server: proving ROCm and PyTorch could see and use the GPUs.",
+    "date": "2026-02-05"
+  },
+  "six-stacks": {
+    "kicker": "Homelab",
+    "title": "From one compose file to six stacks",
+    "desc": "Splitting a monolith docker-compose into focused stacks with a Makefile and a shared network.",
+    "date": "2026-05-02"
+  },
+  "no-open-ports": {
+    "kicker": "Security",
+    "title": "A homelab with no open ports",
+    "desc": "Caddy, a Cloudflare Tunnel and Access: reaching home services without opening the router.",
+    "date": "2026-07-06"
+  },
+  "secrets-twice": {
+    "kicker": "Security",
+    "title": "I cleaned up my secrets twice",
+    "desc": "The April scrub that skipped rotation, and why it mattered in June.",
+    "date": "2026-06-16"
+  },
+  "plex-jellyfin": {
+    "kicker": "Media",
+    "title": "Why I retired Plex for Jellyfin",
+    "desc": "One media server instead of two, and the library conventions that keep it tidy.",
+    "date": "2026-10-18"
+  },
+  "auto-ingestor": {
+    "kicker": "Homelab",
+    "title": "Shipping files from my gaming PC to S3 at home",
+    "desc": "A small Python watcher that pushes new files into MinIO.",
+    "date": "2026-02-10"
+  },
+  "voice": {
+    "kicker": "AI",
+    "title": "Giving my local AI a voice",
+    "desc": "Kokoro text-to-speech and faster-whisper speech-to-text for Open WebUI, and the deploy gotchas.",
+    "date": "2026-07-08"
+  },
+  "openclaw": {
+    "kicker": "AI",
+    "title": "Running an AI agent gateway on my own models",
+    "desc": "OpenClaw on Ollama: setup, default model and what tripped me up.",
+    "date": "2026-06-20"
+  },
+  "hardening": {
+    "kicker": "Homelab",
+    "title": "A two-day hardening sprint",
+    "desc": "Pinned images, health checks, memory limits, fewer published ports and a backup bug.",
+    "date": "2026-07-05"
+  },
+  "going-public": {
+    "kicker": "Security",
+    "title": "Preparing a private repo to go public",
+    "desc": "Auditing exposure and dead files before opening the repository.",
+    "date": "2026-06-12"
+  },
+  "christmas-cleanup": {
+    "kicker": "Homelab",
+    "title": "An early Christmas clean-up",
+    "desc": "Fourteen days of logs decided what stays. Five services and five models went.",
+    "date": "2026-12-01"
+  },
+  "ask-my-server": {
+    "kicker": "AI",
+    "title": "You can now talk to my server",
+    "desc": "A chat box on this site, answered by a small model on my own GPUs, with web search and image generation behind a careful gateway.",
+    "date": "2026-12-09"
+  }
 }

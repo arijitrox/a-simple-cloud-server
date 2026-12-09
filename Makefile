@@ -11,6 +11,8 @@ STACKS := infra homepage media devops ai compute monitoring
 
 network:
 	docker network inspect cloud-net >/dev/null 2>&1 || docker network create cloud-net
+	# internal: the public chat gateway can reach ollama/searxng/comfyui and nothing else
+	docker network inspect sitechat-net >/dev/null 2>&1 || docker network create --internal sitechat-net
 
 # devops must precede ai: open-webui's DATABASE_URL points at postgres (devops stack)
 up: network

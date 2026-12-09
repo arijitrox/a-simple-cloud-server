@@ -54,6 +54,7 @@ services:
       start_period: 30s
     networks:
       - cloud-net
+      - sitechat-net  # public site chat gateway (homepage/site-chat)
     restart: unless-stopped
 
   # Image + video generation. Same unofficial ROCm/gfx1031 path as ollama
@@ -105,6 +106,7 @@ services:
     mem_limit: 32g
     networks:
       - cloud-net
+      - sitechat-net  # public site chat gateway (homepage/site-chat)
     restart: unless-stopped
 
   redis:
@@ -138,6 +140,7 @@ services:
       start_period: 30s
     networks:
       - cloud-net
+      - sitechat-net  # public site chat gateway (homepage/site-chat)
     restart: unless-stopped
 
   kokoro:
@@ -290,4 +293,6 @@ volumes:
 
 networks:
   cloud-net:
+    external: true
+  sitechat-net:
     external: true

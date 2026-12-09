@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You can now talk to my server — Arijit Roy</title>
+  <meta name="description" content="A chat box on this site, answered by a small model on my own GPUs, with web search and image generation behind a careful gateway." />
+  <link rel="canonical" href="https://arijitroy.com/blog/ask-my-server.html" />
+  <link rel="alternate" type="application/rss+xml" title="Arijit Roy" href="/blog/feed.xml" />
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=9d7dc0f7" />
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/">Arijit Roy</a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/photography.html">Photography</a>
+      <a href="/homelab.html">Homelab</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <div class="nav-drop">
+        <a class="nav-drop-toggle" href="/tools.html">Tools
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <div class="nav-drop-menu">
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">AI</span>
+              <a href="https://chat.arijitroy.com"><span class="dot"></span>Open WebUI</a>
+              <a href="https://search.arijitroy.com"><span class="dot"></span>SearXNG</a>
+              <a href="https://ollama.arijitroy.com"><span class="dot"></span>Ollama API</a>
+            </div>
+          </div>
+          <div class="nav-drop-col">
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">DevOps</span>
+              <a href="https://git.arijitroy.com"><span class="dot"></span>Gitea</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Compute</span>
+              <a href="https://jupyter.arijitroy.com"><span class="dot"></span>JupyterLab</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Media</span>
+              <a href="https://media.arijitroy.com"><span class="dot"></span>Jellyfin</a>
+            </div>
+            <div class="nav-drop-group">
+              <span class="nav-drop-label">Monitoring</span>
+              <a href="https://monitor.arijitroy.com"><span class="dot"></span>Netdata</a>
+            </div>
+          </div>
+          <div class="nav-drop-foot"><a href="/tools.html">All services &amp; details &rarr;</a></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<article class="prose" style="padding: 3.5rem 0">
+  <div class="wrap-text">
+    <p class="kicker">AI</p>
+    <h1>You can now talk to my server</h1>
+    <p class="post-meta">December 9, 2026 · Arijit Roy</p>
+
+<p>There is a small button in the bottom corner of this page now. Press it and you are talking to a language model running on the server in my house. No cloud service sits behind it: the answer is generated on one of my own graphics cards and streamed back to you as it is written.</p>
+
+<p>I wanted this for a simple reason. The whole site is about running AI at home, and until now a visitor had to take my word for it. Now they can ask it something.</p>
+
+<h2>Sharing a GPU did not work</h2>
+<p>My first plan was to give visitors their own small model in its own container, kept well away from the 27B model I use myself. The question was where it should run.</p>
+
+<p>On a graphics card by itself, a 4B model was quick: about 87 tokens per second. The trouble started when my large model was already loaded. It fills most of the memory on all three cards, so the small one was squeezed in beside it with only a third of its layers on the GPU. It dropped to about 8 tokens per second, and the large model slowed to a crawl at the same time. Two servers that know nothing about each other, fighting over the same memory, made both worse.</p>
+
+<p>Running the small model on the CPU alone was steady but unexciting at 16 tokens per second.</p>
+
+<p>The answer turned out to be the dull one: use the one model server I already have, which keeps a single model loaded at a time. If a visitor asks something while my large model is resident, it is swapped out cleanly and the small one loads in a few seconds. If I start chatting afterwards, the swap happens the other way. The two are rarely needed at the same moment, and a clean swap beats a slow fight.</p>
+
+<h2>Newer beat faster</h2>
+<p>I already had an older 4B model on disk, and it was the faster of the two I tried at about 87 tokens per second. It also leaked its private reasoning into its answers, opening a reply with "We are writing one paragraph about…" before getting to the point.</p>
+
+<p>The newer <code>qwen3.5:4b</code> managed about 64 tokens per second and simply answered the question. That is still far quicker than anyone reads, so the newer model won.</p>
+
+<h2>The browser never talks to the model</h2>
+<p>A model server is not something to put on the public internet. It will happily run any model for anyone and has no idea what a rate limit is. So between this page and the model sits a small gateway that I wrote, and it is the only thing that decides what reaches the GPU.</p>
+
+<ul>
+<li>The model, its instructions and its settings are fixed on the server. The page sends messages and nothing else; anything extra in a request is ignored.</li>
+<li>Messages have a length limit, conversations have a turn limit, and each visitor has a rate limit. There is a daily budget for the whole site, and a switch that turns the chat off without touching the website.</li>
+<li>Only two replies are generated at once. Everyone else waits briefly or is told the server is busy.</li>
+<li>Message text is never written to a log. The gateway records that a chat happened and how long it took, not what was said.</li>
+<li>The gateway lives on its own private network. It can reach the model, the search engine and the image generator. It cannot reach my Git server, my database or the internet.</li>
+</ul>
+
+<p>The instructions the model is given contain nothing that is not already on this site. Anything in a prompt can be coaxed out by a determined visitor, so I treated it as public from the start. It is built from the list of blog posts, which is how the model can point you to the right one.</p>
+
+<h2>Search and pictures</h2>
+<p>The model can call two tools. One is web search, through the same private SearXNG instance I use myself. The other draws pictures with SDXL in ComfyUI. A picture takes a little under a minute, and the page shows a "still drawing" note while it waits.</p>
+
+<p>Pictures are the expensive part, so they have much tighter limits than text: a few per visitor per day, one at a time, and a blunt filter that refuses a request before it reaches the image model. The finished picture is held in memory for a while so the page can show it, and is not kept on disk.</p>
+
+<p>Heat was the thing I checked most carefully, given <a href="/blog/thermal-shutdown.html">this server's history with it</a>. With image generation pinned to one card and the final decode done on the CPU, a picture requested through the chat peaked at 74 °C.</p>
+
+<h2>Two things that caught me out</h2>
+<p>The first was routing. My public site is served straight through the tunnel to the web server container, and the reverse proxy I use for everything else is not in that path. A rule I added there did nothing at all. The chat requests are now passed on by the web server itself.</p>
+
+<p>The second was smaller. I tried to let the visitor-facing model server share my existing model folder read-only, to avoid a second copy. It refused to start, because it wants to tidy its own files on launch.</p>
+
+<h2>Try it</h2>
+<p>The chat box is on every page. Ask it which post covers <a href="/blog/restic-lock.html">backups that quietly stopped</a>, ask it to look something up, or ask it for a picture. It is a small model and it will sometimes be wrong, which it is told to admit. It is also, as far as I am concerned, the best page on the site: the part of the homelab you can actually touch.</p>
+    <nav class="post-nav" aria-label="More posts"><a class="pn-prev" href="/blog/christmas-cleanup.html"><span>← Previous</span>An early Christmas clean-up</a><a class="pn-all" href="/blog/">All posts</a><span class="pn-next"></span></nav>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Arijit Roy · All photographs are my own work.</span>
+    <ul class="foot-links">
+      <li><a href="https://www.linkedin.com/in/arijitroypro/">LinkedIn</a></li>
+      <li><a href="https://github.com/arijitrox">GitHub</a></li>
+      <li><a href="https://www.flickr.com/photos/arigraphy/">Flickr</a></li>
+      <li><a href="/blog/feed.xml">RSS</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="/assets/js/chat.js?v=31eefcf0" defer></script>
+</body>
+</html>

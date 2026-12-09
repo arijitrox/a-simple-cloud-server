@@ -7,6 +7,13 @@
     <language>en</language>
     <atom:link href="https://arijitroy.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>You can now talk to my server</title>
+      <link>https://arijitroy.com/blog/ask-my-server.html</link>
+      <guid>https://arijitroy.com/blog/ask-my-server.html</guid>
+      <pubDate>Wed, 09 Dec 2026 12:00:00 +0000</pubDate>
+      <description>A chat box on this site, answered by a small model on my own GPUs, with web search and image generation behind a careful gateway.</description>
+    </item>
+    <item>
       <title>An early Christmas clean-up</title>
       <link>https://arijitroy.com/blog/christmas-cleanup.html</link>
       <guid>https://arijitroy.com/blog/christmas-cleanup.html</guid>

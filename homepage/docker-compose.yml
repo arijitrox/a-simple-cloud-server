@@ -2,12 +2,48 @@ services:
   homepage:
     image: httpd:alpine
     container_name: homepage
+    # The extra config proxies /api/chat to site-chat. The Cloudflare tunnel
+    # reaches this httpd directly (not via Caddy), so the proxy lives here.
+    command: ["httpd-foreground", "-c", "Include conf/extra/site-chat.conf"]
     volumes:
       - ./html:/usr/local/apache2/htdocs:ro
+      - ./httpd/site-chat.conf:/usr/local/apache2/conf/extra/site-chat.conf:ro
     networks:
       - cloud-net
+      - sitechat-net
+    restart: unless-stopped
+
+  site-chat:
+    # Public chat box on arijitroy.com -> small local model, with web_search
+    # (searxng) and generate_image (comfyui). All limits live in app.py.
+    # On sitechat-net ONLY (internal): it can reach ollama, searxng and
+    # comfyui, but not Gitea, Postgres or the internet. No published port.
+    # Kill switch: CHAT_ENABLED=0 (or CHAT_IMAGES=0 for images only), then
+    # `docker compose ... up -d site-chat`.
+    build: ./site-chat
+    image: site-chat:local
+    container_name: site-chat
+    environment:
+      - CHAT_ENABLED=${SITE_CHAT_ENABLED:-1}
+      - CHAT_IMAGES=${SITE_CHAT_IMAGES:-1}
+      - CHAT_MODEL=${SITE_CHAT_MODEL:-qwen3.5:4b}
+    volumes:
+      - ./drafts/meta.json:/data/meta.json:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 64
+    networks:
+      - sitechat-net
     restart: unless-stopped
 
 networks:
   cloud-net:
+    external: true
+  # Internal (no route out). Created by `make network`.
+  sitechat-net:
     external: true
