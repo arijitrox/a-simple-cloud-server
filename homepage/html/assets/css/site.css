@@ -670,9 +670,12 @@ a.card:hover { border-color: var(--accent); transform: translateY(-3px); text-de
 .chat-user { align-self: flex-end; background: var(--accent-soft); }
 .chat-error { color: var(--accent); }
 .chat-status { color: var(--ink-faint); font-style: italic; }
-.chat-src { align-self: flex-start; max-width: 88%; margin-top: -0.3rem; padding: 0 0.3rem;
-  color: var(--ink-faint); font-size: 0.75rem; overflow-wrap: anywhere; }
+.chat-src { align-self: flex-start; max-width: 88%; margin: -0.3rem 0 0; padding: 0 0.3rem 0 1.6rem;
+  color: var(--ink-faint); font-size: 0.75rem; line-height: 1.4; overflow-wrap: anywhere; }
+.chat-src li { margin: 0.1rem 0; }
 .chat-src a { color: var(--ink-soft); }
+.chat-src-host { color: var(--ink-faint); }
+.chat-cite { color: var(--accent); text-decoration: none; font-size: 0.7em; padding: 0 0.1em; }
 .chat-status::after { content: "…"; }
 .chat-img { align-self: flex-start; max-width: 88%; }
 .chat-img img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }

@@ -32,7 +32,7 @@
     var head = el("header", "chat-head");
     var title = el("div", "chat-title");
     title.appendChild(el("strong", "", "Ask my server"));
-    title.appendChild(el("span", "", "A small AI model running at my home"));
+    title.appendChild(el("span", "", "An open-weight AI model running at my home"));
     var close = el("button", "chat-close", "×");
     close.type = "button";
     close.setAttribute("aria-label", "Close chat");
@@ -98,7 +98,24 @@
      on this site and http(s) URLs become links, built with DOM nodes. */
   function render(node, text) {
     node.textContent = "";
-    text = text.replace(/\*\*|__|`/g, "").replace(/^#{1,6}\s+/gm, "");  // plain text: drop markdown marks
+    text = text.replace(/\*\*|__|`/g, "").replace(/^#{1,6}\s+/gm, "")   // plain text: drop markdown marks
+      .replace(/^(\s*)[*-]\s+/gm, "$1• ")                               // list bullets
+      .replace(/\s+(\[\d{1,3}\])/g, "$1");                               // no space before a citation
+    var cites = node.cites;
+    if (!cites) { appendText(node, text.replace(/ ?\[\d{1,3}\]/g, "")); return; }
+    var parts = text.split(/(\[\d{1,3}\])/), prevSup = false;
+    parts.forEach(function (p) {
+      var m = /^\[(\d{1,3})\]$/.exec(p);
+      if (!m) { if (p) { appendText(node, p); prevSup = false; } return; }
+      if (!cites[m[1]]) return;                       // cited, but not one of the top 3
+      var a = el("a", "chat-cite", (prevSup ? "," : "") + m[1]);
+      prevSup = true;
+      a.href = cites[m[1]]; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+      var sup = el("sup"); sup.appendChild(a); node.appendChild(sup);
+    });
+  }
+
+  function appendText(node, text) {
     var re = /(https?:\/\/[^\s<>"')\]]+|\/(?:blog\/[a-z0-9-]*(?:\.html)?|photography\.html|homelab\.html|tools\.html))/g;
     var last = 0, m;
     while ((m = re.exec(text))) {
@@ -169,20 +186,23 @@
           gotImg = true;
         }
       } else if (d.t === "src" && Array.isArray(d.v) && d.v.length) {
-        var src = el("div", "chat-src", "Sources: ");
-        var seen = {};
-        d.v.forEach(function (x) {
+        var cites = {}, list = el("ol", "chat-src");
+        d.v.slice(0, 3).forEach(function (x) {
           if (!x || typeof x.url !== "string" || !/^https?:\/\//.test(x.url)) return;
-          var host = hostOf(x.url);
-          if (seen[host]) return;
-          seen[host] = true;
-          var a = el("a", "", host);
-          a.href = x.url; a.title = String(x.title || "");
-          a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
-          if (src.childNodes.length > 1) src.appendChild(document.createTextNode(" · "));
-          src.appendChild(a);
+          cites[x.n] = x.url;
+          var li = el("li"), a = el("a", "", String(x.title || hostOf(x.url)));
+          a.href = x.url; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+          li.appendChild(a);
+          if (String(x.title || "").toLowerCase().indexOf(hostOf(x.url)) < 0)
+            li.appendChild(el("span", "chat-src-host", " · " + hostOf(x.url)));
+          list.appendChild(li);
         });
-        if (src.childNodes.length > 1) log.insertBefore(src, bubble.nextSibling);
+        if (list.childNodes.length) {
+          list.setAttribute("aria-label", "Sources");
+          bubble.cites = cites;
+          render(bubble, answer);            // turn [n] markers into links
+          log.insertBefore(list, bubble.nextSibling);
+        }
       } else if (d.t === "err") {
         fail(d.v);
       }

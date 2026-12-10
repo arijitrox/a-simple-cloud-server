@@ -44,7 +44,9 @@ COMFY = os.environ.get("COMFYUI_URL", "http://comfyui:8188")
 MODEL = os.environ.get("CHAT_MODEL", "qwen4:35b-a3b")
 ENABLED = os.environ.get("CHAT_ENABLED", "1") == "1"          # kill switch
 IMAGES_ENABLED = os.environ.get("CHAT_IMAGES", "1") == "1"
-NUM_CTX = env_int("NUM_CTX", 8192)       # always sent: the Modelfile default is 256k
+NUM_CTX = env_int("NUM_CTX", 16384)      # always sent (server default is 128k); room for 10+ results
+MIN_RESULTS = env_int("MIN_RESULTS", 10)  # web results the model reads per search
+MAX_RESULTS = env_int("MAX_RESULTS", 15)
 NUM_PREDICT = env_int("NUM_PREDICT", 700)
 MAX_CHARS = env_int("MAX_CHARS", 1000)   # per visitor message
 MAX_TURNS = env_int("MAX_TURNS", 10)     # messages kept from the client
@@ -143,8 +145,9 @@ def build_system():
         "have web_search, so use it.\n"
         "4. When you have search results, answer from them, not from memory. If the results "
         "disagree with what you remember, the results win. If they do not answer the question, "
-        "say that. The search sources are shown to the visitor automatically, so do not list "
-        "URLs or a sources section yourself.\n"
+        "say that. Cite the results you used inline by their number, like [2], right after the "
+        "fact they support; cite only results that really say it. Do not add URLs or a sources "
+        "section yourself: the cited sources are shown to the visitor automatically.\n"
         "5. For anything about Arijit, his homelab or his posts, use only these instructions and "
         "read_page. Before describing or summarising a post, call read_page on it; a one-line "
         "description is not enough. If the site does not say something, say you don't know.\n"
@@ -234,21 +237,40 @@ def clean_messages(body):
 
 
 # ------------------------------------------------------------------- tools
-async def web_search(http, query, sources=None):
-    async with http.get(f"{SEARXNG}/search", params={"q": query[:200], "format": "json"},
-                        timeout=aiohttp.ClientTimeout(total=20)) as r:
-        d = await r.json()
-    res = d.get("results", [])[:6]
-    if sources is not None:
-        for x in res[:3]:
+async def web_search(http, query, sources=None, emit=None):
+    """Collect at least MIN_RESULTS distinct results (up to 3 SearXNG pages) and hand all of
+    them to the model, so it weighs many sources rather than the first few snippets."""
+    res, seen = [], set()
+    for page in (1, 2, 3):
+        async with http.get(f"{SEARXNG}/search", params={"q": query[:200], "format": "json", "pageno": page},
+                            timeout=aiohttp.ClientTimeout(total=20)) as r:
+            d = await r.json()
+        for x in d.get("results", []):
             u = x.get("url", "")
-            if u.startswith(("https://", "http://")) and u not in [y["url"] for y in sources]:
-                sources.append({"url": u, "title": (x.get("title") or u)[:90]})
+            if u.startswith(("https://", "http://")) and u not in seen:
+                seen.add(u); res.append(x)
+        if len(res) >= MIN_RESULTS or not d.get("results"):
+            break
+    res = res[:MAX_RESULTS]
+    if emit:
+        await emit({"t": "status", "v": f"Reading {len(res)} web results"})
+    nums = []
+    for x in res:
+        known = [y["n"] for y in (sources or []) if y["url"] == x["url"]]
+        if known:
+            nums.append(known[0])
+        elif sources is not None:
+            sources.append({"n": len(sources) + 1, "url": x["url"], "title": (x.get("title") or x["url"])[:90]})
+            nums.append(len(sources))
+        else:
+            nums.append(len(nums) + 1)
     if not res:
         return "No results."
-    return (f"Web results for {query!r} (searched {time.strftime('%-d %B %Y')}):\n\n" + "\n\n".join(
-        f"[{i+1}] {x.get('title', '')}" + (f" ({x['publishedDate'][:10]})" if x.get("publishedDate") else "")
-        + f"\n{x.get('url', '')}\n{(x.get('content') or '')[:400]}" for i, x in enumerate(res)))
+    return (f"{len(res)} web results for {query!r} (searched {time.strftime('%-d %B %Y')}). "
+            "Read all of them; prefer what several independent sources agree on, and say when "
+            "they disagree. Cite the results you rely on inline by number, like [3].\n\n" + "\n\n".join(
+        f"[{nums[i]}] {x.get('title', '')}" + (f" ({x['publishedDate'][:10]})" if x.get("publishedDate") else "")
+        + f"\n{x['url']}\n{(x.get('content') or '')[:350]}" for i, x in enumerate(res)))
 
 
 async def generate_image(http, prompt, ip, emit):
@@ -361,7 +383,7 @@ async def call_tool(http, fn, args, ip, emit, sources=None):
     try:
         if fn == "web_search":
             await emit({"t": "status", "v": "Searching the web"})
-            return await web_search(http, str(args.get("query", "")), sources)
+            return await web_search(http, str(args.get("query", "")), sources, emit)
         if fn == "read_page":
             await emit({"t": "status", "v": "Reading the site"})
             return await read_page(http, str(args.get("path", "")))
@@ -372,6 +394,19 @@ async def call_tool(http, fn, args, ip, emit, sources=None):
     except Exception as e:
         log.warning("tool %s failed: %s", fn, type(e).__name__)
         return f"The {fn} tool failed. Tell the visitor it is unavailable right now."
+
+
+def top_sources(text, sources, k=3):
+    """The (up to) k results the answer actually cites, most-cited first. Falls back to the
+    top-ranked results only if the model cited nothing."""
+    by_n = {x["n"]: x for x in sources}
+    counts = {}
+    for i, n in enumerate(int(m) for m in re.findall(r"\[(\d{1,3})\]", text)):
+        if n in by_n:
+            c = counts.setdefault(n, [0, i]); c[0] += 1
+    picked = sorted(counts, key=lambda n: (-counts[n][0], counts[n][1]))[:k]
+    out = [by_n[n] for n in picked] or sources[:k]
+    return [{"n": x["n"], "url": x["url"], "title": x["title"], "cited": bool(picked)} for x in out]
 
 
 # -------------------------------------------------------------------- chat
@@ -416,7 +451,7 @@ async def run_chat(http, msgs, ip, emit, stats):
                     stats["out"] += d.get("eval_count", 0)
         if not calls:
             if stats["sources"]:
-                await emit({"t": "src", "v": stats["sources"][:4]})
+                await emit({"t": "src", "v": top_sources(text, stats["sources"])})
             return
         convo.append({"role": "assistant", "content": text, "tool_calls": calls})
         for c in calls[:2]:
