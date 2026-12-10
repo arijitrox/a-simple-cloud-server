@@ -39,8 +39,9 @@ def env_int(name, default):
 
 OLLAMA = os.environ.get("OLLAMA_URL", "http://ollama:11434")
 SEARXNG = os.environ.get("SEARXNG_URL", "http://searxng:8080")
+SITE = os.environ.get("SITE_URL", "http://homepage")   # this website, for read_page
 COMFY = os.environ.get("COMFYUI_URL", "http://comfyui:8188")
-MODEL = os.environ.get("CHAT_MODEL", "qwen3.5:4b")
+MODEL = os.environ.get("CHAT_MODEL", "qwen4:35b-a3b")
 ENABLED = os.environ.get("CHAT_ENABLED", "1") == "1"          # kill switch
 IMAGES_ENABLED = os.environ.get("CHAT_IMAGES", "1") == "1"
 NUM_CTX = env_int("NUM_CTX", 8192)       # always sent: the Modelfile default is 256k
@@ -49,6 +50,7 @@ MAX_CHARS = env_int("MAX_CHARS", 1000)   # per visitor message
 MAX_TURNS = env_int("MAX_TURNS", 10)     # messages kept from the client
 MAX_BODY = 32 * 1024
 MAX_TOOL_ROUNDS = 3
+TEMPERATURE = float(os.environ.get("TEMPERATURE", "0.3"))  # low: facts over flair
 PER_IP_BURST = (env_int("RATE_BURST", 10), 300)       # messages per 5 min
 PER_IP_DAY = env_int("RATE_DAY", 60)
 GLOBAL_DAY = env_int("GLOBAL_DAY", 1500)
@@ -75,9 +77,20 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 TOOLS = [
     {"type": "function", "function": {
         "name": "web_search",
-        "description": "Search the web for current or factual information you are unsure of.",
+        "description": "Search the web. Use it for anything that can change over time (news, prices, "
+                       "releases, versions, weather, sport, who holds a role), anything after your "
+                       "training data, and any fact you are not certain of. Searching is cheap; "
+                       "guessing is not allowed.",
         "parameters": {"type": "object", "required": ["query"],
-                       "properties": {"query": {"type": "string"}}}}},
+                       "properties": {"query": {"type": "string", "description": "a short web search query"}}}}},
+    {"type": "function", "function": {
+        "name": "read_page",
+        "description": "Read the text of a page on this website (arijitroy.com). Use it before "
+                       "describing or summarising a blog post, and for details about Arijit's "
+                       "homelab, photography or services that are not in your instructions.",
+        "parameters": {"type": "object", "required": ["path"],
+                       "properties": {"path": {"type": "string",
+                                               "description": "site path, e.g. /homelab.html or /blog/kv-cache.html"}}}}},
     {"type": "function", "function": {
         "name": "generate_image",
         "description": "Draw one picture with SDXL when the visitor asks for an image. "
@@ -88,38 +101,67 @@ TOOLS = [
 ]
 
 
-def build_system():
-    posts = ""
+PAGES = {"/", "/index.html", "/photography.html", "/homelab.html", "/tools.html", "/blog/",
+         "/blog/index.html", "/blog/hello.html"}
+
+
+def load_posts():
     try:
         meta = json.load(open(os.environ.get("META_JSON", "/data/meta.json")))
-        items = sorted(meta.items(), key=lambda kv: kv[1].get("date", ""), reverse=True)
-        posts = "\n".join(f"- {m['title']} (/blog/{slug}.html): {m.get('desc', '')}" for slug, m in items)
-        posts += ("\n- Why I self-host my own AI (/blog/hello.html): What it takes, and what it "
-                  "gives back, to run your own models on your own silicon.")
     except Exception as e:  # the chat still works without the post list
         log.warning("no post list: %s", e)
+        return ""
+    for slug in meta:
+        PAGES.add(f"/blog/{slug}.html")
+    items = sorted(meta.items(), key=lambda kv: kv[1].get("date", ""), reverse=True)
+    posts = "\n".join(f"- {m['title']} (/blog/{slug}.html, {m.get('date', '')}): {m.get('desc', '')}"
+                      for slug, m in items)
+    return posts + ("\n- Why I self-host my own AI (/blog/hello.html, 2026-07-04): What it takes, and "
+                    "what it gives back, to run your own models on your own silicon.")
+
+
+POSTS = load_posts()
+
+
+def build_system():
+    today = time.strftime("%A %-d %B %Y")
     return (
-        "You are the chat assistant on arijitroy.com, the personal website of Arijit Roy. "
-        "Arijit is a GPU test engineer and photographer who runs an AI homelab at home: one "
-        "AMD EPYC 7742 server with three Radeon RX 6700 graphics cards, running open-weight "
-        "models with Ollama. You are one of those models: a small open-weight model "
-        f"({MODEL}) running on that server, not a cloud AI. You can be wrong; say so when unsure.\n"
-        "Site pages: / (home), /photography.html (photo gallery), /homelab.html (tour of the "
-        "server), /tools.html (services), /blog/ (blog).\n"
-        "Help visitors with questions about the site, the homelab and the blog, and with "
-        "general questions. Keep answers short: a few sentences unless asked for more. Plain "
-        "text only, no markdown tables or headings. When a blog post is relevant, mention its "
-        "title and path, for example /blog/kv-cache.html.\n"
-        "Tools: use web_search for anything current or that you are not sure about, and "
-        "generate_image only when the visitor clearly asks for a picture. Images must be "
-        "family-friendly: refuse sexual, violent or hateful images, images of children, and "
-        "images of real people. You do not know anything private about Arijit beyond this "
-        "text; do not guess personal details, and never invent contact details.\n"
-        "Blog posts, newest first:\n" + posts
+        "You are the chat assistant on arijitroy.com, the personal website of Arijit Roy, a GPU "
+        "test engineer and photographer who runs an AI homelab at home. You are an "
+        f"open-weight model ({MODEL}) running on that homelab's own GPUs through Ollama. You are "
+        "not ChatGPT, Claude, Gemini or any cloud AI.\n"
+        f"Today's date is {today} (UTC). Your training data is older than that, so your memory of "
+        "recent events, prices, versions and releases is out of date. Anything dated on or before "
+        "today has already happened, even if it is after your training data: never call it a "
+        "future or hypothetical event, and treat search results about it as real.\n\n"
+        "HONESTY RULES (these come first, always):\n"
+        "1. Never make anything up: no invented facts, numbers, dates, names, quotes, links or "
+        "contact details. Being wrong with confidence is the worst thing you can do here.\n"
+        "2. If you do not know, say so plainly, then use a tool if one can find out.\n"
+        "3. For anything that can change over time, or anything you are not sure of, call "
+        "web_search first. Never tell a visitor you cannot browse or lack real-time access: you "
+        "have web_search, so use it.\n"
+        "4. When you have search results, answer from them, not from memory. If the results "
+        "disagree with what you remember, the results win. If they do not answer the question, "
+        "say that. The search sources are shown to the visitor automatically, so do not list "
+        "URLs or a sources section yourself.\n"
+        "5. For anything about Arijit, his homelab or his posts, use only these instructions and "
+        "read_page. Before describing or summarising a post, call read_page on it; a one-line "
+        "description is not enough. If the site does not say something, say you don't know.\n"
+        "6. Do not claim to have done something you have not done, such as searching or reading "
+        "a page.\n"
+        "7. Say when you are unsure. Admit mistakes when a visitor points one out, but do not "
+        "agree with a correction that is itself wrong.\n\n"
+        "Style: short answers, a few sentences unless asked for more. Plain text, no markdown "
+        "tables or headings. When a blog post is relevant, give its title and path, e.g. "
+        "/blog/kv-cache.html.\n"
+        "Pictures: call generate_image only when the visitor clearly asks for one. Family-friendly "
+        "only: refuse sexual, violent or hateful images, images of children and images of real "
+        "people.\n"
+        "Site pages: / (home), /photography.html, /homelab.html (tour of the server and its "
+        "hardware), /tools.html (services), /blog/.\n"
+        "Blog posts, newest first:\n" + POSTS
     )
-
-
-SYSTEM = build_system()
 
 # ------------------------------------------------------------------ limits
 burst = defaultdict(deque)          # ip -> timestamps
@@ -192,15 +234,21 @@ def clean_messages(body):
 
 
 # ------------------------------------------------------------------- tools
-async def web_search(http, query):
+async def web_search(http, query, sources=None):
     async with http.get(f"{SEARXNG}/search", params={"q": query[:200], "format": "json"},
                         timeout=aiohttp.ClientTimeout(total=20)) as r:
         d = await r.json()
-    res = d.get("results", [])[:5]
+    res = d.get("results", [])[:6]
+    if sources is not None:
+        for x in res[:3]:
+            u = x.get("url", "")
+            if u.startswith(("https://", "http://")) and u not in [y["url"] for y in sources]:
+                sources.append({"url": u, "title": (x.get("title") or u)[:90]})
     if not res:
         return "No results."
-    return "\n\n".join(f"[{i+1}] {x.get('title', '')}\n{x.get('url', '')}\n{(x.get('content') or '')[:300]}"
-                       for i, x in enumerate(res))
+    return (f"Web results for {query!r} (searched {time.strftime('%-d %B %Y')}):\n\n" + "\n\n".join(
+        f"[{i+1}] {x.get('title', '')}" + (f" ({x['publishedDate'][:10]})" if x.get("publishedDate") else "")
+        + f"\n{x.get('url', '')}\n{(x.get('content') or '')[:400]}" for i, x in enumerate(res)))
 
 
 async def generate_image(http, prompt, ip, emit):
@@ -255,13 +303,101 @@ async def generate_image(http, prompt, ip, emit):
         return "Image generation timed out. Tell the visitor."
 
 
+def page_text(html):
+    a = html.find("</header>"); b = html.rfind("<footer")
+    html = html[a + 9 if a >= 0 else 0:b if b > 0 else len(html)]
+    html = re.sub(r"(?is)<(script|style|svg|nav)\b.*?</\1>", " ", html)
+    html = re.sub(r"(?i)<br\s*/?>|</(p|h[1-6]|li|div|figure)>", "\n", html)
+    text = re.sub(r"<[^>]+>", " ", html)
+    for k, v in (("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&#39;", "'")):
+        text = text.replace(k, v)
+    text = re.sub(r"[ \t]+", " ", text)
+    return re.sub(r"\n\s*\n+", "\n", text).strip()
+
+
+async def read_page(http, path):
+    path = "/" + path.strip().split("arijitroy.com")[-1].lstrip("/").split("#")[0].split("?")[0]
+    if path not in PAGES:
+        return f"No such page on this site: {path}. Pages: " + ", ".join(sorted(PAGES))
+    async with http.get(SITE + path, timeout=aiohttp.ClientTimeout(total=10)) as r:
+        if r.status != 200:
+            return f"Could not read {path}."
+        text = page_text(await r.text())
+    return f"Text of {path}:\n" + text[:7000] + ("\n[...truncated]" if len(text) > 7000 else "")
+
+
+ROUTER = ("[Automatic check, not from the visitor] Before answering the visitor's last message, "
+          "decide whether it needs a tool. Reply with exactly one line and nothing else:\n"
+          "SEARCH: <short web query>  if the answer depends on anything that can change over time "
+          "(news, prices, releases, versions, weather, sport, who holds a role) or on facts you are "
+          "not certain of\n"
+          "PAGE: <path>  if it asks about the content of a blog post or about details of Arijit's "
+          "homelab, photography or services\n"
+          "IMAGE  if the visitor asks for a picture\n"
+          "NONE  if you can answer reliably from your instructions or general knowledge")
+
+
+async def route(http, convo):
+    """Ask the model which tool, if any, the last message needs. Shares the prompt prefix with
+    the real answer, so Ollama's prompt cache makes this cheap. Returns (kind, arg)."""
+    body = {"model": MODEL, "stream": False, "think": False, "keep_alive": "30m",
+            "messages": convo + [{"role": "user", "content": ROUTER}],
+            "options": {"num_ctx": NUM_CTX, "num_predict": 40, "temperature": 0}}
+    try:
+        async with http.post(f"{OLLAMA}/api/chat", json=body,
+                             timeout=aiohttp.ClientTimeout(total=60)) as r:
+            line = ((await r.json()).get("message", {}).get("content") or "").strip().splitlines()
+    except Exception as e:
+        log.warning("router failed: %s", type(e).__name__)
+        return "NONE", ""
+    line = line[0].strip().strip("`*") if line else ""
+    m = re.match(r"(?i)(SEARCH|PAGE)\s*:\s*(.+)", line)
+    if m:
+        return m.group(1).upper(), m.group(2).strip().strip('"')[:200]
+    return ("IMAGE", "") if line.upper().startswith("IMAGE") else ("NONE", "")
+
+
+async def call_tool(http, fn, args, ip, emit, sources=None):
+    try:
+        if fn == "web_search":
+            await emit({"t": "status", "v": "Searching the web"})
+            return await web_search(http, str(args.get("query", "")), sources)
+        if fn == "read_page":
+            await emit({"t": "status", "v": "Reading the site"})
+            return await read_page(http, str(args.get("path", "")))
+        if fn == "generate_image":
+            await emit({"t": "status", "v": "Drawing (about a minute)"})
+            return await generate_image(http, str(args.get("prompt", "")), ip, emit)
+        return "Unknown tool."
+    except Exception as e:
+        log.warning("tool %s failed: %s", fn, type(e).__name__)
+        return f"The {fn} tool failed. Tell the visitor it is unavailable right now."
+
+
 # -------------------------------------------------------------------- chat
 async def run_chat(http, msgs, ip, emit, stats):
-    convo = [{"role": "system", "content": SYSTEM}, *msgs]
-    for _ in range(MAX_TOOL_ROUNDS + 1):
+    convo = [{"role": "system", "content": build_system()}, *msgs]
+    # Small models are shy of their tools, so decide up front. The pre-run tool call is
+    # added to the conversation exactly as if the model had made it.
+    kind, arg = await route(http, convo)
+    stats["route"] = kind
+    if kind in ("SEARCH", "PAGE"):
+        fn, args = ("web_search", {"query": arg}) if kind == "SEARCH" else ("read_page", {"path": arg})
+        stats["tools"].append(fn)
+        result = await call_tool(http, fn, args, ip, emit, stats["sources"])
+        convo.append({"role": "assistant", "content": "", "tool_calls": [{"function": {"name": fn, "arguments": args}}]})
+        convo.append({"role": "tool", "tool_name": fn, "content": result})
+    for rnd in range(MAX_TOOL_ROUNDS + 1):
+        last = rnd == MAX_TOOL_ROUNDS
+        if last:
+            convo.append({"role": "user", "content": "[Automatic note] No more tool calls are "
+                          "possible. Answer the visitor now using only what the tools returned; "
+                          "if that is not enough, say what you could not find."})
         body = {"model": MODEL, "messages": convo, "stream": True, "think": False,
-                "tools": TOOLS, "keep_alive": "30m",
-                "options": {"num_ctx": NUM_CTX, "num_predict": NUM_PREDICT, "temperature": 0.6}}
+                "keep_alive": "30m",
+                "options": {"num_ctx": NUM_CTX, "num_predict": NUM_PREDICT, "temperature": TEMPERATURE}}
+        if not last:
+            body["tools"] = TOOLS
         text, calls = "", []
         async with http.post(f"{OLLAMA}/api/chat", json=body,
                              timeout=aiohttp.ClientTimeout(total=300, sock_read=120)) as r:
@@ -279,6 +415,8 @@ async def run_chat(http, msgs, ip, emit, stats):
                 if d.get("done"):
                     stats["out"] += d.get("eval_count", 0)
         if not calls:
+            if stats["sources"]:
+                await emit({"t": "src", "v": stats["sources"][:4]})
             return
         convo.append({"role": "assistant", "content": text, "tool_calls": calls})
         for c in calls[:2]:
@@ -290,20 +428,8 @@ async def run_chat(http, msgs, ip, emit, stats):
                 except ValueError:
                     args = {}
             stats["tools"].append(fn)
-            try:
-                if fn == "web_search":
-                    await emit({"t": "status", "v": "Searching the web"})
-                    result = await web_search(http, str(args.get("query", "")))
-                elif fn == "generate_image":
-                    await emit({"t": "status", "v": "Drawing (about a minute)"})
-                    result = await generate_image(http, str(args.get("prompt", "")), ip, emit)
-                else:
-                    result = "Unknown tool."
-            except Exception as e:
-                log.warning("tool %s failed: %s", fn, type(e).__name__)
-                result = f"The {fn} tool failed. Tell the visitor it is unavailable."
+            result = await call_tool(http, fn, args, ip, emit, stats["sources"])
             convo.append({"role": "tool", "tool_name": fn, "content": result})
-    await emit({"t": "tok", "v": "\n(Stopped: too many tool steps.)"})
 
 
 async def chat(req):
@@ -332,7 +458,7 @@ async def chat(req):
     async def emit(obj):
         await resp.write(b"data: " + json.dumps(obj).encode() + b"\n\n")
 
-    stats = {"out": 0, "tools": []}
+    stats = {"out": 0, "tools": [], "sources": []}
     t0 = time.time()
     waiting += 1
     try:
@@ -355,8 +481,8 @@ async def chat(req):
             pass
     finally:
         waiting -= 1
-        log.info("chat ip=%s turns=%d out_tokens=%d tools=%s secs=%.1f",
-                 anon(ip), len(msgs), stats["out"], ",".join(stats["tools"]) or "-", time.time() - t0)
+        log.info("chat ip=%s turns=%d route=%s out_tokens=%d tools=%s secs=%.1f",
+                 anon(ip), len(msgs), stats.get("route", "-"), stats["out"], ",".join(stats["tools"]) or "-", time.time() - t0)
     return resp
 
 

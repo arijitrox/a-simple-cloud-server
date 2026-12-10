@@ -42,7 +42,7 @@
 
     log = el("div", "chat-log");
     log.setAttribute("aria-live", "polite");
-    add("bot", "Hi! I'm a small open-weight model running on Arijit's server. Ask me about " +
+    add("bot", "Hi! I'm an open-weight AI model running on Arijit's own server. Ask me about " +
       "the site, the homelab or the blog. I can also search the web and draw pictures.");
 
     form = el("form", "chat-form");
@@ -98,6 +98,7 @@
      on this site and http(s) URLs become links, built with DOM nodes. */
   function render(node, text) {
     node.textContent = "";
+    text = text.replace(/\*\*|__|`/g, "").replace(/^#{1,6}\s+/gm, "");  // plain text: drop markdown marks
     var re = /(https?:\/\/[^\s<>"')\]]+|\/(?:blog\/[a-z0-9-]*(?:\.html)?|photography\.html|homelab\.html|tools\.html))/g;
     var last = 0, m;
     while ((m = re.exec(text))) {
@@ -111,6 +112,10 @@
       re.lastIndex = last;
     }
     node.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function hostOf(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "link"; }
   }
 
   function setBusy(b) {
@@ -163,6 +168,21 @@
           log.insertBefore(wrap, bubble);
           gotImg = true;
         }
+      } else if (d.t === "src" && Array.isArray(d.v) && d.v.length) {
+        var src = el("div", "chat-src", "Sources: ");
+        var seen = {};
+        d.v.forEach(function (x) {
+          if (!x || typeof x.url !== "string" || !/^https?:\/\//.test(x.url)) return;
+          var host = hostOf(x.url);
+          if (seen[host]) return;
+          seen[host] = true;
+          var a = el("a", "", host);
+          a.href = x.url; a.title = String(x.title || "");
+          a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+          if (src.childNodes.length > 1) src.appendChild(document.createTextNode(" · "));
+          src.appendChild(a);
+        });
+        if (src.childNodes.length > 1) log.insertBefore(src, bubble.nextSibling);
       } else if (d.t === "err") {
         fail(d.v);
       }

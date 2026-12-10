@@ -5,7 +5,7 @@ services:
     # `compose up -d`, mid-benchmark. Digest-verified identical to what :rocm
     # resolved to on 2026-08-08. qwen3.6-fable:27b needs >=0.32.x, so do not
     # roll back below that; bump forward deliberately, release notes first.
-    image: ollama/ollama:0.40.19-rocm
+    image: ollama/ollama:0.40.21-rocm
     container_name: ollama
     devices:
       - /dev/kfd:/dev/kfd
