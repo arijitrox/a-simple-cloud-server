@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="description" content="Plain-English vocal range trainer with Sargam and Western note names, a background hum, guided workouts and a live pitch finder. Runs entirely in your browser." />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <title>Your Voice Studio — Indian &amp; Western Range Trainer</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --panel-alt: #192340;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f1f5f9;
+      --muted: #a3b1c6;
+      --accent: #38bdf8;
+      --z-creaky: #f97316;
+      --z-low: #eab308;
+      --z-comfort: #10b981;
+      --z-shift: #38bdf8;
+      --z-float: #c084fc;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #172243 0%, var(--bg) 55%) fixed;
+      color: var(--text);
+      line-height: 1.5;
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) calc(env(safe-area-inset-right, 0px) + 14px)
+               calc(env(safe-area-inset-bottom, 0px) + 96px) calc(env(safe-area-inset-left, 0px) + 14px);
+      min-height: 100vh;
+    }
+    .app { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    a { color: var(--accent); }
+
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 16px 18px; background: rgba(19, 27, 49, 0.9);
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .title-wrap h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    .title-wrap p { font-size: 0.86rem; color: var(--muted); }
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sa-picker {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      background: var(--panel-alt); padding: 4px 8px; border-radius: 12px;
+      border: 1px solid var(--border); font-size: 0.84rem;
+    }
+    .sa-picker .lbl { color: var(--muted); font-weight: 600; margin-right: 4px; }
+    .sa-btn {
+      background: transparent; color: var(--text); border: 1px solid transparent;
+      min-width: 48px; min-height: 48px; padding: 0 10px; border-radius: 10px;
+      font: inherit; font-weight: 700; cursor: pointer;
+    }
+    .sa-btn.active { background: var(--accent); color: #061224; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .card-head h2 { font-size: 1.08rem; font-weight: 700; }
+    .card-head p { font-size: 0.86rem; color: var(--muted); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--panel-alt); color: var(--text); font: inherit; font-weight: 700; font-size: 0.92rem;
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #041122; border-color: transparent; }
+    .btn-active { background: #ef4444 !important; color: #fff !important; border-color: transparent !important; }
+    :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+    .drone-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .vol-wrap {
+      display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--muted);
+      background: var(--panel-alt); min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .vol-wrap input[type="range"] { width: 110px; height: 32px; accent-color: var(--accent); }
+    .karaoke-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .k-step {
+      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 4px; text-align: center; transition: 0.18s ease;
+    }
+    .k-step .k-ind { font-weight: 800; font-size: 0.95rem; display: block; }
+    .k-step .k-west { font-size: 0.74rem; color: var(--muted); display: block; }
+    .k-step.lit {
+      background: rgba(56, 189, 248, 0.24); border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.4); transform: translateY(-2px);
+    }
+    .status-line { font-size: 0.88rem; color: var(--accent); min-height: 1.3em; font-weight: 600; }
+
+    .filter-toggle { display: inline-flex; background: var(--panel-alt); border-radius: 12px; padding: 3px; border: 1px solid var(--border); }
+    .filter-btn {
+      background: transparent; color: var(--muted); border: none; min-height: 44px; padding: 0 12px;
+      border-radius: 9px; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .filter-btn.active { background: rgba(255, 255, 255, 0.14); color: var(--text); }
+
+    .zone-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .zone-card {
+      background: var(--panel-alt); border: 1px solid var(--border); border-left: 5px solid var(--z-color, var(--accent));
+      border-radius: 12px; min-height: 56px; padding: 9px 12px; cursor: pointer; text-align: left;
+      color: var(--text); font: inherit;
+    }
+    .zone-card.selected { background: rgba(255, 255, 255, 0.08); border-color: var(--z-color); }
+    .zone-card .z-title { font-size: 0.88rem; font-weight: 800; display: block; }
+    .zone-card .z-sub { font-size: 0.76rem; color: var(--muted); display: block; margin-top: 2px; }
+
+    .inspector {
+      background: rgba(11, 16, 32, 0.8); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 5;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .insp-main { display: flex; align-items: center; gap: 12px; }
+    .insp-pitch { font-size: 1.6rem; font-weight: 900; min-width: 62px; }
+    .insp-meta { font-size: 0.86rem; }
+    .insp-meta strong { color: #fff; }
+    .insp-tip { font-size: 0.86rem; color: #dbe3ee; max-width: 430px; }
+
+    .zones-stack { display: flex; flex-direction: column; gap: 10px; }
+    .zone-row {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
+      border-left: 5px solid var(--z-color); border-radius: 12px; padding: 10px;
+      scroll-margin-top: 110px;
+    }
+    .zone-row.flash { animation: flash 0.9s ease; }
+    @keyframes flash { 0% { background: rgba(255,255,255,0.16); } 100% { background: rgba(255,255,255,0.03); } }
+    .zone-row-label {
+      font-size: 0.8rem; font-weight: 700; margin-bottom: 8px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; gap: 4px 12px; color: var(--muted);
+    }
+    .zone-row-label b { color: var(--z-color); }
+    .notes-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .note-btn {
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+      min-width: 56px; min-height: 60px; padding: 5px 6px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18); background: var(--panel-alt); color: var(--text);
+      font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+    .note-btn.chromatic { background: rgba(15, 23, 42, 0.8); border-style: dashed; color: #c3cedd; }
+    .zones-stack.scale-only .note-btn.chromatic { display: none; }
+    .note-btn.is-sa { border: 2px solid #fff; }
+    .note-btn.playing {
+      transform: scale(0.95); background: var(--z-color, var(--accent)); color: #07101f; border-color: #fff;
+      border-style: solid; box-shadow: 0 0 16px var(--z-color, var(--accent));
+    }
+    .note-btn .n-swara { font-size: 0.86rem; font-weight: 800; line-height: 1.15; pointer-events: none; }
+    .note-btn .n-pitch { font-size: 0.74rem; opacity: 0.9; pointer-events: none; }
+    .note-btn .n-deg { font-size: 0.68rem; opacity: 0.78; pointer-events: none; }
+
+    .workout-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+    .w-tab {
+      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 12px;
+      min-height: 56px; padding: 12px; text-align: left; color: var(--text); font: inherit; cursor: pointer;
+    }
+    .w-tab.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .w-tab strong { display: block; font-size: 0.94rem; margin-bottom: 3px; }
+    .w-tab span { font-size: 0.8rem; color: var(--muted); }
+    .canvas-box { background: #080d1a; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    canvas#workoutCanvas { display: block; width: 100%; height: 230px; }
+    .workout-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .cue-banner { font-size: 0.95rem; font-weight: 700; color: #e2e8f0; flex: 1 1 220px; }
+
+    .mic-panel {
+      display: grid; gap: 14px; background: rgba(11, 16, 32, 0.7);
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    .mic-readout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .mic-note-big { font-size: 2.4rem; font-weight: 900; line-height: 1; }
+    .mic-sub { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+    .mic-zone-pill {
+      padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 0.86rem;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border);
+    }
+    .meter-track { position: relative; height: 18px; background: #1e293b; border-radius: 999px; }
+    .meter-ok { position: absolute; left: 38%; width: 24%; top: 0; bottom: 0; background: rgba(16, 185, 129, 0.25); }
+    .meter-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, 0.6); transform: translateX(-50%); }
+    .meter-dot {
+      position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; border-radius: 50%;
+      background: #64748b; transform: translate(-50%, -50%);
+      transition: left 0.3s ease-out, background 0.2s ease;
+    }
+    .meter-labels { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
+    .mic-coach { text-align: center; font-weight: 800; font-size: 1rem; min-height: 1.5em; }
+    .mic-warn {
+      display: none; background: rgba(249, 115, 22, 0.16); border: 1px solid var(--z-creaky);
+      color: #fed7aa; border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; font-weight: 600;
+    }
+
+    .decoder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    details.dec-item { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 12px; }
+    details.dec-item summary {
+      min-height: 48px; padding: 12px 14px; cursor: pointer; font-size: 0.92rem; font-weight: 700;
+      color: var(--accent); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    details.dec-item summary::-webkit-details-marker { display: none; }
+    details.dec-item summary::after { content: "+"; font-size: 1.2rem; color: var(--muted); }
+    details.dec-item[open] summary::after { content: "–"; }
+    details.dec-item summary small { color: var(--muted); font-weight: 600; }
+    details.dec-item p { padding: 0 14px 12px; font-size: 0.86rem; color: #dbe3ee; }
+
+    .raag-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .raag-tab, .seg-btn {
+      background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); min-height: 48px;
+      padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    .raag-tab.active { background: var(--z-float); color: #14082a; border-color: transparent; }
+    .raag-info { font-size: 0.88rem; color: #dbe3ee; }
+    .raag-info b { color: var(--z-float); }
+    .raag-sub { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .phrase-list { display: flex; flex-direction: column; gap: 8px; }
+    .phrase-row {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; cursor: pointer;
+    }
+    .phrase-row.selected { border-color: var(--z-float); background: rgba(192, 132, 252, 0.1); }
+    .phrase-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+    .phrase-row.selected .phrase-label { color: #e9d5ff; }
+    .phrase-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .sw-chip {
+      min-width: 46px; min-height: 46px; padding: 2px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+      background: var(--panel-alt); color: var(--text); font: inherit; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .sw-chip b { font-size: 0.88rem; pointer-events: none; }
+    .sw-chip small { font-size: 0.68rem; opacity: 0.8; pointer-events: none; }
+    .sw-chip.lit { background: var(--z-float); color: #14082a; border-color: #fff; transform: translateY(-2px); box-shadow: 0 0 14px rgba(192,132,252,0.5); }
+    .sw-chip.target { border: 2px solid #fff; animation: pulse 1s ease-in-out infinite; }
+    .sw-chip.done { background: #10b981; color: #04130d; border-color: transparent; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(255,255,255,0.18); } }
+    .sw-gap { width: 10px; text-align: center; color: var(--muted); font-weight: 800; }
+    .raag-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .seg { display: inline-flex; background: var(--panel-alt); border-radius: 999px; padding: 3px; border: 1px solid var(--border); }
+    .seg-btn { border: none; background: transparent; color: var(--muted); min-height: 42px; padding: 0 14px; font-size: 0.82rem; }
+    .seg-btn.active { background: rgba(255, 255, 255, 0.14); color: var(--text); }
+    .sw-chip.miss { background: #f59e0b; color: #1f1300; border-color: transparent; }
+    .sw-chip.skip { opacity: 0.45; border-style: dashed; }
+    .daily-box {
+      background: rgba(192, 132, 252, 0.08); border: 1px solid rgba(192, 132, 252, 0.4); border-radius: 14px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .daily-box p { font-size: 0.84rem; color: #dbe3ee; }
+    .daily-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-daily { background: var(--z-float); color: #14082a; border-color: transparent; }
+    .chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+    .chk input { width: 22px; height: 22px; accent-color: var(--z-float); }
+    .streak { font-size: 0.82rem; font-weight: 700; color: #e9d5ff; }
+    .raag-now {
+      position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); z-index: 4;
+      background: rgba(11, 16, 32, 0.94); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 6px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .raag-live { display: none; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .raag-live .want { font-size: 0.9rem; color: var(--muted); font-weight: 700; }
+    .raag-live .want b { font-size: 1.5rem; color: #fff; }
+    .raag-live .you { font-size: 1.05rem; font-weight: 800; color: var(--muted); text-align: right; }
+    .raag-summary { display: none; font-size: 0.88rem; color: #e2e8f0; border-top: 1px solid var(--border); padding-top: 6px; }
+    .hold-bar { height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; display: none; }
+    .hold-bar i { display: block; height: 100%; width: 0; background: #10b981; transition: width 0.06s linear; }
+
+    .card[data-page] { display: none; }
+    .card[data-page].page-on { display: flex; }
+    .tabbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: rgba(11, 16, 32, 0.96); border-top: 1px solid var(--border);
+      padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 6px) max(6px, env(safe-area-inset-left, 0px));
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .tabbar-in { max-width: 880px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+    .tab {
+      position: relative; background: transparent; border: none; color: var(--muted); font: inherit; cursor: pointer;
+      min-height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-size: 0.7rem; font-weight: 700; padding: 2px 0;
+    }
+    .tab .ico { font-size: 1.25rem; line-height: 1; filter: grayscale(0.6); opacity: 0.8; }
+    .tab.active { color: var(--text); background: rgba(56, 189, 248, 0.16); }
+    .tab.active .ico { filter: none; opacity: 1; }
+    .tab.live::after {
+      content: ""; position: absolute; top: 6px; right: calc(50% - 20px); width: 9px; height: 9px; border-radius: 50%;
+      background: #ef4444; box-shadow: 0 0 0 2px var(--bg);
+    }
+
+
+    @media (max-width: 560px) {
+      .karaoke-strip { grid-template-columns: repeat(4, 1fr); }
+      .note-btn { min-width: 52px; }
+      .workout-tabs { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .w-tab { padding: 8px 6px; text-align: center; }
+      .w-tab strong { font-size: 0.84rem; margin: 0; }
+      .w-tab span { display: none; }
+      .title-wrap h1 { font-size: 1.2rem; }
+      .header { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <h1>Your Voice Studio</h1>
+        <p>Plain-English Indian (Sargam) &amp; Western range trainer</p>
+      </div>
+      <div class="header-controls">
+        <div class="sa-picker" role="group" aria-label="Choose Home Note (Sa)">
+          <span class="lbl">Home Note (Sa)</span>
+          <button class="sa-btn" data-midi="47">B2</button>
+          <button class="sa-btn" data-midi="48">C3</button>
+          <button class="sa-btn" data-midi="49">C#3</button>
+          <button class="sa-btn" data-midi="50">D3</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. Hum + scale -->
+    <section class="card" data-page="hum">
+      <div class="card-head">
+        <div>
+          <h2>Background Hum &amp; Sing-Along Scale</h2>
+          <p>Turn on the steady home-note hum so your ear stays anchored, then sing along at a relaxed breathing pace.</p>
+        </div>
+      </div>
+      <div class="drone-row">
+        <button id="droneBtn" class="btn btn-primary">Start Background Hum</button>
+        <label class="vol-wrap">
+          <span>Hum volume</span>
+          <input id="droneVol" type="range" min="0.05" max="1" step="0.05" value="0.5" />
+        </label>
+        <button id="scaleBtn" class="btn">Auto-Play Scale</button>
+      </div>
+      <div id="karaokeStrip" class="karaoke-strip"></div>
+      <div id="scaleStatus" class="status-line" aria-live="polite">Tip: start the Background Hum first so your ears lock onto your Home Note (Sa).</div>
+    </section>
+
+    <!-- 2. Raag practice -->
+    <section class="card" data-page="raags">
+      <div class="card-head">
+        <div>
+          <h2>Raag Practice</h2>
+          <p>Pick a raag, tap a phrase, then listen or sing it back. Tap any single note to hear it again.</p>
+        </div>
+      </div>
+      <div id="raagTabs" class="raag-tabs" role="group" aria-label="Choose a raag"></div>
+      <div id="raagInfo" class="raag-info"></div>
+      <div class="daily-box">
+        <p><b>Hands-free daily practice.</b> It plays a phrase, then listens while you sing it back in the same rhythm, marks each note, and moves on by itself through the whole raag.</p>
+        <div class="daily-row">
+          <button id="raagDailyBtn" class="btn btn-daily">🙌 Start hands-free practice</button>
+          <label class="chk"><input type="checkbox" id="raagHumChk" /> Hum underneath (use earphones)</label>
+        </div>
+        <div id="raagStreak" class="streak"></div>
+      </div>
+      <div class="raag-sub">Notes of this raag (hold to hear)</div>
+      <div id="raagPad" class="notes-wrap"></div>
+      <div class="raag-sub">Phrases</div>
+      <div id="phraseList" class="phrase-list"></div>
+      <div class="raag-controls">
+        <button id="raagListenBtn" class="btn">▶ Listen</button>
+        <button id="raagSingBtn" class="btn">🎤 Sing it back</button>
+        <div class="seg" role="group" aria-label="Speed">
+          <button class="seg-btn" data-tempo="1.1">Slow</button>
+          <button class="seg-btn active" data-tempo="0.75">Medium</button>
+          <button class="seg-btn" data-tempo="0.45">Fast</button>
+        </div>
+      </div>
+      <div class="raag-now">
+        <div id="raagLive" class="raag-live"><span class="want">Sing <b id="raagWant">Sa</b></span><span id="raagYou" class="you">…</span></div>
+        <div id="holdBar" class="hold-bar"><i></i></div>
+        <div id="raagStatus" class="status-line" aria-live="polite"></div>
+        <div id="raagSummary" class="raag-summary"></div>
+      </div>
+    </section>
+
+    <!-- 3. Voice map -->
+    <section class="card" data-page="notes">
+      <div class="card-head">
+        <div>
+          <h2>5-Zone Voice Map (D2 – C5)</h2>
+          <p>Tap a zone card to jump to it. Press and hold any note to hear it and read how it should feel.</p>
+        </div>
+        <div class="filter-toggle" role="group" aria-label="Which notes to show">
+          <button class="filter-btn active" data-filter="all">All notes</button>
+          <button class="filter-btn" data-filter="scale">7 main steps only</button>
+        </div>
+      </div>
+      <div id="zonePills" class="zone-pills"></div>
+      <div id="noteInspector" class="inspector" aria-live="polite">
+        <div class="insp-main">
+          <div id="inspPitch" class="insp-pitch">C3</div>
+          <div class="insp-meta">
+            <div><strong id="inspSwara">Sa</strong> &bull; <span id="inspWest">1 / Do</span></div>
+            <div id="inspZoneName" style="color: var(--muted);"></div>
+          </div>
+        </div>
+        <div id="inspTip" class="insp-tip"></div>
+      </div>
+      <div id="zonesStack" class="zones-stack"></div>
+    </section>
+
+    <!-- 3. Workouts -->
+    <section class="card" data-page="workout">
+      <div class="card-head">
+        <div>
+          <h2>Guided Watch-and-Copy Workouts</h2>
+          <p>Pick a workout, press Play, and copy the glowing ball with your voice. With the Live Mic on, your own voice shows as a white dot.</p>
+        </div>
+      </div>
+      <div class="workout-tabs" id="workoutTabs">
+        <button class="w-tab active" data-workout="deep">
+          <strong>Deep &amp; Clear</strong>
+          <span>Slow low holds (Sa → Ni → Dha → Pa) on “Mmm” and “Aa”.</span>
+        </button>
+        <button class="w-tab" data-workout="shift">
+          <strong>Smooth Gear-Shift</strong>
+          <span>5-note climbs across A3–G4 on Lip Bubbles, “Gee” and “Nay”.</span>
+        </button>
+        <button class="w-tab" data-workout="owl">
+          <strong>The Owl Glide</strong>
+          <span>Soft top-down slides (G4 → G3, A4 → A3) on “Hoo” and “Wee”.</span>
+        </button>
+      </div>
+      <div class="canvas-box"><canvas id="workoutCanvas" aria-label="Pitch guide track"></canvas></div>
+      <div class="workout-footer">
+        <button id="workoutPlayBtn" class="btn btn-primary">Play Workout</button>
+        <div id="workoutCue" class="cue-banner" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 4. Mic -->
+    <section class="card" data-page="mic">
+      <div class="card-head">
+        <div>
+          <h2>Live Mic Voice Zone Finder</h2>
+          <p>Sing one steady note to see which of the 5 zones you are in. Sound is analysed on this device only; nothing is recorded or sent anywhere.</p>
+        </div>
+        <button id="micBtn" class="btn">Turn On Live Mic</button>
+      </div>
+      <div class="mic-panel">
+        <div class="mic-readout">
+          <div>
+            <div id="micNote" class="mic-note-big">--</div>
+            <div id="micSub" class="mic-sub">Microphone off</div>
+          </div>
+          <div id="micZonePill" class="mic-zone-pill">Waiting for voice…</div>
+        </div>
+        <div>
+          <div class="meter-track">
+            <div class="meter-ok"></div>
+            <div class="meter-center"></div>
+            <div id="meterDot" class="meter-dot"></div>
+          </div>
+          <div class="meter-labels"><span>too low</span><span>on the note</span><span>too high</span></div>
+        </div>
+        <div id="micCoach" class="mic-coach" aria-live="polite">Sing a steady “Aa” or “Mmm”</div>
+        <div id="micWarn" class="mic-warn" role="status">Creaky door! That is too low and rattly. Don't push here; slide back up until the note is clear.</div>
+      </div>
+    </section>
+
+    <!-- 5. Decoder -->
+    <section class="card" data-page="words">
+      <div class="card-head">
+        <div>
+          <h2>Plain-English 5-Word Decoder</h2>
+          <p>Tap a word to see what it means in everyday terms.</p>
+        </div>
+      </div>
+      <div class="decoder-grid">
+        <details class="dec-item"><summary><span>Home Note (Sa) <small>· key centre</small></span></summary>
+          <p>Your comfortable starting note; every other step (Re, Ga, Ma…) is just a measure of how far you have moved from this floor.</p></details>
+        <details class="dec-item"><summary><span>Background Hum (Drone) <small>· tanpura</small></span></summary>
+          <p>A steady, soothing sound of your Home Note that keeps playing underneath so your ears never drift off-key.</p></details>
+        <details class="dec-item"><summary><span>Low Warmth <small>· kharaj, low chest</small></span></summary>
+          <p>The clear, warm notes below your speaking pitch, sung with easy breath and stopped before they turn into a creaky rattle.</p></details>
+        <details class="dec-item"><summary><span>Gear-Shift <small>· mixed voice, bridge</small></span></summary>
+          <p>The stretch around C4–G4 where you blend your full low voice with a lighter high one, so high tunes sound full without shouting.</p></details>
+        <details class="dec-item"><summary><span>Soft Float <small>· head voice, falsetto</small></span></summary>
+          <p>The light, airy top of your voice that should feel like it floats out of the top of your head with no squeeze in the throat.</p></details>
+      </div>
+    </section>
+
+  </div>
+
+  <nav class="tabbar" aria-label="Sections">
+    <div class="tabbar-in" id="tabbar">
+      <button class="tab" data-go="hum"><span class="ico">🎶</span>Hum</button>
+      <button class="tab" data-go="raags"><span class="ico">🪔</span>Raags</button>
+      <button class="tab" data-go="notes"><span class="ico">🎹</span>Notes</button>
+      <button class="tab" data-go="workout"><span class="ico">🌀</span>Workout</button>
+      <button class="tab" data-go="mic"><span class="ico">🎤</span>Mic</button>
+      <button class="tab" data-go="words"><span class="ico">📖</span>Words</button>
+    </div>
+  </nav>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- Music model ---------- */
+  const LOW = 38, HIGH = 72; // D2..C5
+  const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const SWARA = ['Sa', 'Re♭', 'Re', 'Ga♭', 'Ga', 'Ma', 'Ma♯', 'Pa', 'Dha♭', 'Dha', 'Ni♭', 'Ni'];
+  const SWARA_LONG = ['Sa', 'Komal Re', 'Re', 'Komal Ga', 'Ga', 'Ma', 'Tivra Ma', 'Pa', 'Komal Dha', 'Dha', 'Komal Ni', 'Ni'];
+  const DEGREE = ['1 / Do', '♭2', '2 / Re', '♭3', '3 / Mi', '4 / Fa', '♯4', '5 / Sol', '♭6', '6 / La', '♭7', '7 / Ti'];
+  const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  const ZONES = [
+    { id: 1, name: 'Creaky Door', lo: 38, hi: 39, color: '#f97316', short: 'Too low & rattly',
+      tip: "Too low & rattly — don't push here. If it crackles like a creaky door, come back up." },
+    { id: 2, name: 'Low Warmth', lo: 40, hi: 47, color: '#eab308', short: 'Clear, warm low notes',
+      tip: 'Warm and clear, like a relaxed low “hmm”. Feel a gentle buzz in your chest; never press down.' },
+    { id: 3, name: 'Comfort Zone', lo: 48, hi: 59, color: '#10b981', short: 'Easy speaking level',
+      tip: 'Effortless, like calm everyday speech. Jaw loose, shoulders down, steady breath.' },
+    { id: 4, name: 'Gear-Shift', lo: 60, hi: 67, color: '#38bdf8', short: 'Blend low + high voice',
+      tip: "Let it get a little lighter and brighter as you go up, like calling “hey!” across a room. Don't shout." },
+    { id: 5, name: 'Soft Float', lo: 68, hi: 72, color: '#c084fc', short: 'Light, relaxed top',
+      tip: 'Light and airy, like a soft owl “hoo”. It should float out of the top of your head with zero throat squeeze.' },
+  ];
+  const SA_KEY = 'voiceStudio.sa';
+  let sa = 48;
+  try { const s = parseInt(localStorage.getItem(SA_KEY), 10); if ([47, 48, 49, 50].includes(s)) sa = s; } catch (e) {}
+
+  const freqOf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
+  const nameOf = (m) => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+  const zoneOf = (m) => ZONES.find((z) => m >= z.lo && m <= z.hi) || (m < LOW ? ZONES[0] : ZONES[4]);
+  const rel = (m) => (((m - sa) % 12) + 12) % 12;
+  const octName = (m) => {
+    const o = Math.floor((m - sa) / 12);
+    return o <= -2 ? 'Ati-Mandra' : o === -1 ? 'Mandra' : o === 0 ? 'Madhya' : o === 1 ? 'Taar' : 'Ati-Taar';
+  };
+  const octMark = (m) => { const o = Math.floor((m - sa) / 12); return o < 0 ? '↓'.repeat(Math.min(2, -o)) : o > 0 ? '↑'.repeat(Math.min(2, o)) : ''; };
+  const swaraShort = (m) => SWARA[rel(m)] + octMark(m);
+  const swaraLong = (m) => octName(m) + ' ' + SWARA_LONG[rel(m)];
+  const noteTip = (m) => {
+    const z = zoneOf(m), r = rel(m);
+    if (m === sa) return 'Your Home Note: steady, full and relaxed, like calm everyday speech. Everything else is measured from here.';
+    if (z.id !== 1 && r === 0) return 'Another Sa: the same home feeling, just ' + (m > sa ? 'higher' : 'lower') + '. ' + z.tip;
+    if (z.id !== 1 && r === 7) return 'Pa, the strong fifth that blends with the hum. ' + z.tip;
+    return z.tip;
+  };
+
+  /* ---------- Audio engine ---------- */
+  let ac = null, master = null;
+  function audio() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ac = new AC({ latencyHint: 'interactive' });
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 5;
+      comp.attack.value = 0.01; comp.release.value = 0.25;
+      master = ac.createGain(); master.gain.value = 0.9;
+      master.connect(comp); comp.connect(ac.destination);
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    return ac;
+  }
+  // Android Chrome starts the context suspended: wake it on the first touch anywhere.
+  const unlock = () => { audio(); };
+  window.addEventListener('pointerdown', unlock, { capture: true });
+  window.addEventListener('keydown', unlock, { capture: true });
+
+  // Warm tone: sine body + soft triangle edge + a little octave so low notes carry on phone speakers.
+  function toneSource(freq, dest) {
+    const a = audio();
+    const o1 = a.createOscillator(), o2 = a.createOscillator(), o3 = a.createOscillator();
+    o1.type = 'sine'; o2.type = 'triangle'; o3.type = 'sine';
+    const g2 = a.createGain(), g3 = a.createGain(), lp = a.createBiquadFilter();
+    g2.gain.value = 0.45; g3.gain.value = freq < 140 ? 0.3 : 0.12;
+    lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.3;
+    o1.connect(dest); o2.connect(g2); g2.connect(lp); lp.connect(dest); o3.connect(g3); g3.connect(dest);
+    const oscs = [o1, o2, o3], mult = [1, 1, 2];
+    oscs.forEach((o, i) => { o.frequency.value = freq * mult[i]; });
+    return {
+      start(t) { oscs.forEach((o) => o.start(t)); },
+      stop(t) { oscs.forEach((o) => { try { o.stop(t); } catch (e) {} }); },
+      setAt(f, t) { oscs.forEach((o, i) => o.frequency.setValueAtTime(f * mult[i], t)); },
+      rampTo(f, t) { oscs.forEach((o, i) => o.frequency.exponentialRampToValueAtTime(f * mult[i], t)); },
+    };
+  }
+  function startVoice(midi, peak) {
+    const a = audio(), t = a.currentTime, g = a.createGain();
+    peak = peak || 0.3;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.04);        // attack
+    g.gain.setTargetAtTime(peak * 0.8, t + 0.04, 0.25);    // decay to sustain
+    g.connect(master);
+    const src = toneSource(freqOf(midi), g);
+    src.start(t);
+    let done = false;
+    return {
+      stop() {
+        if (done) return; done = true;
+        const n = a.currentTime;
+        g.gain.cancelScheduledValues(n);
+        g.gain.setTargetAtTime(0, n, 0.07);                // release, click-free
+        src.stop(n + 0.6);
+        setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 800);
+      },
+    };
+  }
+
+  /* ---------- Wake lock ---------- */
+  const active = new Set();
+  let wakeLock = null;
+  async function syncWake() {
+    const want = active.size > 0 && document.visibilityState === 'visible';
+    try {
+      if (want && !wakeLock && 'wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if (!want && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+    } catch (e) { wakeLock = null; }
+  }
+  const LIVE_PAGE = { drone: 'hum', scale: 'hum', raag: 'raags', workout: 'workout', mic: 'mic' };
+  function setActive(key, on) {
+    if (on) active.add(key); else active.delete(key); syncWake();
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('live', [...active].some((k) => LIVE_PAGE[k] === t.dataset.go)));
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { if (ac && active.size) ac.resume().catch(() => {}); syncWake(); }
+    else releaseAllHeld();
+  });
+
+  /* ---------- Voice map ---------- */
+  const zonesStack = $('zonesStack'), zonePills = $('zonePills');
+  const held = new Map(); // key -> {voice, btn}
+  function releaseHeld(key) {
+    const h = held.get(key); if (!h) return;
+    held.delete(key); h.voice.stop();
+    if (![...held.values()].some((x) => x.btn === h.btn)) h.btn.classList.remove('playing');
+  }
+  function releaseAllHeld() { [...held.keys()].forEach(releaseHeld); }
+  window.addEventListener('blur', releaseAllHeld);
+  window.addEventListener('pagehide', releaseAllHeld);
+
+  function inspect(m) {
+    const z = zoneOf(m);
+    $('inspPitch').textContent = nameOf(m); $('inspPitch').style.color = z.color;
+    $('inspSwara').textContent = swaraLong(m) + (m === sa ? ' (Home Note)' : '');
+    $('inspWest').textContent = DEGREE[rel(m)];
+    $('inspZoneName').textContent = 'Zone ' + z.id + ' · ' + z.name + ' · ' + freqOf(m).toFixed(1) + ' Hz';
+    $('inspTip').textContent = noteTip(m);
+  }
+  function press(key, btn) {
+    if (held.has(key)) return;
+    const m = +btn.dataset.midi;
+    held.set(key, { voice: startVoice(m), btn });
+    btn.classList.add('playing'); inspect(m);
+  }
+  // Pointer events cover touch, pen and mouse. Capture keeps the release even if the finger slides off.
+  function bindPad(root) {
+    root.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.note-btn'); if (!btn) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      press('p' + e.pointerId, btn);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) =>
+      root.addEventListener(ev, (e) => releaseHeld('p' + e.pointerId), true));
+    root.addEventListener('contextmenu', (e) => e.preventDefault());
+    root.addEventListener('keydown', (e) => {
+      const btn = e.target.closest('.note-btn');
+      if (!btn || e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return;
+      e.preventDefault(); press('k' + btn.dataset.midi, btn);
+    });
+    root.addEventListener('keyup', (e) => {
+      const btn = e.target.closest('.note-btn'); if (btn) releaseHeld('k' + btn.dataset.midi);
+    });
+    root.addEventListener('focusout', (e) => {
+      const btn = e.target.closest && e.target.closest('.note-btn'); if (btn) releaseHeld('k' + btn.dataset.midi);
+    });
+  }
+  bindPad(zonesStack);
+  window.addEventListener('pointerup', (e) => releaseHeld('p' + e.pointerId));
+  window.addEventListener('pointercancel', (e) => releaseHeld('p' + e.pointerId));
+
+  function renderMap() {
+    releaseAllHeld();
+    zonePills.innerHTML = ''; zonesStack.innerHTML = '';
+    ZONES.forEach((z) => {
+      const range = nameOf(z.lo) + '–' + nameOf(z.hi);
+      const swRange = swaraLong(z.lo) + ' – ' + SWARA_LONG[rel(z.hi)] + (octName(z.hi) !== octName(z.lo) ? ' (' + octName(z.hi) + ')' : '');
+      const pill = document.createElement('button');
+      pill.className = 'zone-card'; pill.style.setProperty('--z-color', z.color); pill.dataset.zone = z.id;
+      pill.innerHTML = '<span class="z-title">' + z.id + '. ' + z.name + '</span><span class="z-sub">' + range + ' · ' + z.short + '</span>';
+      zonePills.appendChild(pill);
+
+      const row = document.createElement('div');
+      row.className = 'zone-row'; row.id = 'zoneRow' + z.id; row.style.setProperty('--z-color', z.color);
+      row.innerHTML = '<div class="zone-row-label"><span><b>Zone ' + z.id + ' — “' + z.name + '”</b> ' + range + '</span><span>' + swRange + '</span></div>';
+      const wrap = document.createElement('div'); wrap.className = 'notes-wrap';
+      for (let m = z.lo; m <= z.hi; m++) {
+        const b = document.createElement('button');
+        const r = rel(m);
+        b.className = 'note-btn' + (MAJOR.includes(r) ? '' : ' chromatic') + (r === 0 ? ' is-sa' : '');
+        b.dataset.midi = m; b.style.setProperty('--z-color', z.color);
+        b.setAttribute('aria-label', nameOf(m) + ', ' + swaraLong(m) + ', zone ' + z.name + '. Hold to hear.');
+        b.innerHTML = '<span class="n-swara">' + swaraShort(m) + '</span><span class="n-pitch">' + nameOf(m) +
+          '</span><span class="n-deg">' + DEGREE[r] + '</span>';
+        wrap.appendChild(b);
+      }
+      row.appendChild(wrap); zonesStack.appendChild(row);
+    });
+    inspect(sa);
+  }
+  zonePills.addEventListener('click', (e) => {
+    const pill = e.target.closest('.zone-card'); if (!pill) return;
+    const z = ZONES[+pill.dataset.zone - 1];
+    zonePills.querySelectorAll('.zone-card').forEach((p) => p.classList.toggle('selected', p === pill));
+    // Demo note: the Sa or Pa inside the zone if there is one, else its middle.
+    let demo = Math.round((z.lo + z.hi) / 2);
+    for (let m = z.lo; m <= z.hi; m++) { if (rel(m) === 0) { demo = m; break; } if (rel(m) === 7) demo = m; }
+    inspect(demo);
+    const v = startVoice(demo); setTimeout(() => v.stop(), 900);
+    const row = $('zoneRow' + z.id);
+    row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  document.querySelectorAll('.filter-btn').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach((x) => x.classList.toggle('active', x === b));
+    zonesStack.classList.toggle('scale-only', b.dataset.filter === 'scale');
+  }));
+
+  /* ---------- Drone (tanpura-style hum) ---------- */
+  let drone = null;
+  const droneBtn = $('droneBtn'), droneVol = $('droneVol');
+  const droneLevel = () => Math.pow(+droneVol.value, 1.6) * 0.5;
+  function startDrone() {
+    const a = audio(), t = a.currentTime;
+    const out = a.createGain();
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(droneLevel(), t + 1.2);
+    out.connect(master);
+    const nodes = [];
+    // Home Sa + fifth (Pa) + upper Sa. Each string: two slightly detuned saws through a mellow filter, slowly breathing.
+    [[sa, 0.5], [sa + 7, 0.3], [sa + 12, 0.34]].forEach(([m, lvl], i) => {
+      const f = freqOf(m);
+      const g = a.createGain(); g.gain.value = lvl;
+      const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(1500, f * 6); lp.Q.value = 0.7;
+      [-4, 4].forEach((cents) => {
+        const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = cents;
+        const og = a.createGain(); og.gain.value = 0.22; o.connect(og); og.connect(lp); o.start(t); nodes.push(o);
+      });
+      const s = a.createOscillator(); s.type = 'sine'; s.frequency.value = f;
+      const sg = a.createGain(); sg.gain.value = 0.6; s.connect(sg); sg.connect(g); s.start(t); nodes.push(s);
+      lp.connect(g);
+      const lfo = a.createOscillator(); lfo.frequency.value = 0.11 + i * 0.07;
+      const lg = a.createGain(); lg.gain.value = lvl * 0.28; lfo.connect(lg); lg.connect(g.gain); lfo.start(t); nodes.push(lfo);
+      const flfo = a.createOscillator(); flfo.frequency.value = 0.07 + i * 0.05;
+      const fg = a.createGain(); fg.gain.value = f * 1.5; flfo.connect(fg); fg.connect(lp.frequency); flfo.start(t); nodes.push(flfo);
+      g.connect(out);
+    });
+    drone = { out, nodes };
+    droneBtn.textContent = 'Stop Background Hum'; droneBtn.classList.add('btn-active');
+    setActive('drone', true);
+  }
+  function stopDrone() {
+    if (!drone) return;
+    const a = audio(), t = a.currentTime, d = drone; drone = null;
+    d.out.gain.cancelScheduledValues(t); d.out.gain.setTargetAtTime(0, t, 0.15);
+    d.nodes.forEach((n) => { try { n.stop(t + 1); } catch (e) {} });
+    setTimeout(() => { try { d.out.disconnect(); } catch (e) {} }, 1300);
+    droneBtn.textContent = 'Start Background Hum'; droneBtn.classList.remove('btn-active');
+    setActive('drone', false);
+  }
+  droneBtn.addEventListener('click', () => (drone ? stopDrone() : startDrone()));
+  droneVol.addEventListener('input', () => {
+    if (drone) drone.out.gain.setTargetAtTime(droneLevel(), audio().currentTime, 0.05);
+  });
+
+  /* ---------- Karaoke scale ---------- */
+  const HOLD = 2200, BREATH = 700;
+  const strip = $('karaokeStrip'), scaleBtn = $('scaleBtn'), scaleStatus = $('scaleStatus');
+  const SCALE_STEPS = [0, 2, 4, 5, 7, 9, 11, 12];
+  let scaleRun = null;
+  function renderStrip() {
+    strip.innerHTML = '';
+    SCALE_STEPS.forEach((off) => {
+      const m = sa + off, d = document.createElement('div');
+      d.className = 'k-step'; d.dataset.midi = m;
+      d.innerHTML = '<span class="k-ind">' + swaraShort(m) + '</span><span class="k-west">' + nameOf(m) + '</span>';
+      strip.appendChild(d);
+    });
+  }
+  const mapBtn = (m) => zonesStack.querySelector('.note-btn[data-midi="' + m + '"]');
+  function lightScale(m) {
+    strip.querySelectorAll('.k-step').forEach((s) => s.classList.toggle('lit', +s.dataset.midi === m));
+    zonesStack.querySelectorAll('.note-btn.playing').forEach((b) => { if (![...held.values()].some((h) => h.btn === b)) b.classList.remove('playing'); });
+    if (m != null) { const b = mapBtn(m); if (b) b.classList.add('playing'); }
+  }
+  function stopScale(msg) {
+    if (!scaleRun) return;
+    clearTimeout(scaleRun.timer); if (scaleRun.voice) scaleRun.voice.stop();
+    scaleRun = null; lightScale(null);
+    scaleBtn.textContent = 'Auto-Play Scale'; scaleBtn.classList.remove('btn-active');
+    scaleStatus.textContent = msg || 'Scale stopped.';
+    setActive('scale', false);
+  }
+  function startScale() {
+    stopWorkout(); stopRaag();
+    const seq = SCALE_STEPS.concat(SCALE_STEPS.slice(0, -1).reverse()).map((o) => sa + o);
+    const run = { i: 0, timer: 0, voice: null }; scaleRun = run;
+    scaleBtn.textContent = 'Stop Scale'; scaleBtn.classList.add('btn-active');
+    setActive('scale', true);
+    const step = () => {
+      if (scaleRun !== run) return;
+      if (run.i >= seq.length) { stopScale('Nice. Shake out your shoulders, sip some water, and go again when ready.'); return; }
+      const m = seq[run.i++];
+      run.voice = startVoice(m, 0.3); lightScale(m); inspect(m);
+      scaleStatus.textContent = '♪ Sing “' + SWARA_LONG[rel(m)] + '” (' + nameOf(m) + ') — ' + (run.i <= SCALE_STEPS.length ? 'going up' : 'coming down');
+      run.timer = setTimeout(() => {
+        if (scaleRun !== run) return;
+        run.voice.stop(); run.voice = null; lightScale(null);
+        scaleStatus.textContent = 'Breathe in…';
+        run.timer = setTimeout(step, BREATH);
+      }, HOLD);
+    };
+    scaleStatus.textContent = 'Breathe in…';
+    run.timer = setTimeout(step, BREATH);
+  }
+  scaleBtn.addEventListener('click', () => { audio(); scaleRun ? stopScale() : startScale(); });
+
+  /* ---------- Workouts ---------- */
+  // A workout is a list of segments: hold (m), glide (m -> m2) or rest, each with a duration and a cue.
+  function buildWorkout(id) {
+    const segs = []; let t = 0.8;
+    const add = (kind, dur, m, m2, cue, first, last) => { segs.push({ kind, t0: t, t1: t + dur, m, m2: m2 == null ? m : m2, cue, first, last }); t += dur; };
+    if (id === 'deep') {
+      [['Mmm', 'Hum “Mmm”, lips closed, buzz in the chest'], ['Aa', 'Open to a relaxed “Aa”, jaw loose']].forEach(([syl, cue]) => {
+        [0, -1, -3, -5].forEach((off) => {
+          add('hold', 4, sa + off, null, cue + ' · ' + SWARA_LONG[rel(sa + off)] + ' (' + nameOf(sa + off) + '). Stop if it turns creaky.', true, true);
+          add('rest', 1.6, null, null, 'Breathe…');
+        });
+      });
+      return { segs, total: t, ready: 'Ready: Deep & Clear. Take a relaxed belly breath.' };
+    }
+    if (id === 'shift') {
+      const cues = ['Lip Bubbles (brrr), cheeks loose', 'Lip Bubbles (brrr), cheeks loose', '“Gee-gee-gee”, light and bouncy', '“Gee-gee-gee”, light and bouncy',
+        '“Gee-gee-gee”, light and bouncy', 'Bratty “Nay-nay-nay”, no shouting', 'Bratty “Nay-nay-nay”, no shouting'];
+      [57, 58, 59, 60, 59, 58, 57].forEach((root, k) => {
+        const pat = [0, 2, 4, 5, 7, 5, 4, 2, 0];
+        pat.forEach((o, i) => add('hold', i === pat.length - 1 ? 0.9 : 0.5, root + o, null,
+          cues[k] + ' · ' + nameOf(root) + ' → ' + nameOf(root + 7), i === 0, i === pat.length - 1));
+        add('rest', 1.4, null, null, 'Breathe… next one starts a half-step ' + (k < 3 ? 'higher' : 'lower'));
+      });
+      return { segs, total: t, ready: 'Ready: Smooth Gear-Shift. Keep it light as you climb.' };
+    }
+    [[67, 'Hoo'], [67, 'Hoo'], [69, 'Wee'], [69, 'Wee']].forEach(([top, syl]) => {
+      const cue = 'Soft “' + syl + '” like an owl: start high and slide down · ' + nameOf(top) + ' → ' + nameOf(top - 12);
+      add('hold', 0.9, top, null, cue, true, false);
+      add('glide', 2.6, top, top - 12, cue, false, false);
+      add('hold', 0.9, top - 12, null, cue, false, true);
+      add('rest', 1.6, null, null, 'Breathe… keep the throat loose');
+    });
+    return { segs, total: t, ready: 'Ready: The Owl Glide. Think soft and floaty, never loud.' };
+  }
+
+  const canvas = $('workoutCanvas'), cx = canvas.getContext('2d');
+  const playBtn = $('workoutPlayBtn'), cueEl = $('workoutCue');
+  let workoutId = 'deep', workout = buildWorkout('deep');
+  let wRun = null; // {t0, src, gain}
+  const micTrail = []; // {t (perf seconds), m}
+
+  function scheduleWorkout() {
+    const a = audio(), t0 = a.currentTime + 0.15, peak = 0.3;
+    const g = a.createGain(); g.gain.setValueAtTime(0, t0); g.connect(master);
+    const first = workout.segs.find((s) => s.kind !== 'rest');
+    const src = toneSource(freqOf(first.m), g);
+    workout.segs.forEach((s) => {
+      if (s.kind === 'rest') return;
+      const a0 = t0 + s.t0, a1 = t0 + s.t1;
+      src.setAt(freqOf(s.m), a0);
+      if (s.kind === 'glide') src.rampTo(freqOf(s.m2), a1);
+      if (s.first) { g.gain.setValueAtTime(0, a0); g.gain.linearRampToValueAtTime(peak, a0 + 0.06); }
+      else if (s.kind === 'hold' && !segPrevGlide(s)) { g.gain.setValueAtTime(peak * 0.55, a0); g.gain.linearRampToValueAtTime(peak, a0 + 0.05); }
+      if (s.last) { g.gain.setValueAtTime(peak, a1 - 0.14); g.gain.linearRampToValueAtTime(0, a1); }
+    });
+    src.start(t0); src.stop(t0 + workout.total + 0.5);
+    return { t0, src, g };
+  }
+  function segPrevGlide(s) { const i = workout.segs.indexOf(s); return i > 0 && workout.segs[i - 1].kind === 'glide'; }
+
+  function startWorkout() {
+    stopScale(); stopRaag(); workout = buildWorkout(workoutId);
+    wRun = scheduleWorkout();
+    playBtn.textContent = 'Stop Workout'; playBtn.classList.add('btn-active');
+    setActive('workout', true); needFrame();
+  }
+  function stopWorkout(msg) {
+    if (!wRun) return;
+    const a = audio(), n = a.currentTime, r = wRun; wRun = null;
+    r.g.gain.cancelScheduledValues(n); r.g.gain.setTargetAtTime(0, n, 0.05); r.src.stop(n + 0.4);
+    setTimeout(() => { try { r.g.disconnect(); } catch (e) {} }, 700);
+    playBtn.textContent = 'Play Workout'; playBtn.classList.remove('btn-active');
+    cueEl.textContent = msg || workout.ready;
+    setActive('workout', false); needFrame();
+  }
+  playBtn.addEventListener('click', () => { audio(); wRun ? stopWorkout() : startWorkout(); });
+  $('workoutTabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.w-tab'); if (!tab) return;
+    stopWorkout(); workoutId = tab.dataset.workout; workout = buildWorkout(workoutId);
+    document.querySelectorAll('.w-tab').forEach((x) => x.classList.toggle('active', x === tab));
+    cueEl.textContent = workout.ready; needFrame();
+  });
+
+  function pitchAt(t) {
+    for (const s of workout.segs) {
+      if (t < s.t0) return { m: s.kind === 'rest' ? null : s.m, live: false, seg: s, upcoming: true };
+      if (t < s.t1) {
+        if (s.kind === 'rest') continue;
+        const k = s.kind === 'glide' ? (t - s.t0) / (s.t1 - s.t0) : 0;
+        return { m: s.m + (s.m2 - s.m) * k, live: true, seg: s };
+      }
+    }
+    return { m: null, live: false, seg: null };
+  }
+  function restAt(t) { return workout.segs.find((s) => s.kind === 'rest' && t >= s.t0 && t < s.t1); }
+
+  let cw = 0, ch = 0;
+  function sizeCanvas() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    cw = r.width; ch = r.height;
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  let rafId = 0;
+  function needFrame() { if (!rafId) rafId = requestAnimationFrame(frame); }
+  function frame() {
+    rafId = 0;
+    if (page !== 'workout') return;   // canvas is hidden; showPage restarts the loop
+    if (!cw) sizeCanvas();
+    const now = wRun ? audio().currentTime - wRun.t0 : 0;
+    if (wRun && now > workout.total) { stopWorkout('Done! Shake it out, sip some water, and repeat or pick another workout.'); }
+    drawWorkout(wRun ? now : 0);
+    if (wRun) {
+      const r = restAt(now), p = pitchAt(now);
+      cueEl.textContent = now < workout.segs[0].t0 ? 'Get ready… breathe in' : r ? r.cue : p.seg ? p.seg.cue : '';
+    }
+    if (wRun || mic) needFrame();
+  }
+  function drawWorkout(now) {
+    const used = workout.segs.filter((s) => s.kind !== 'rest');
+    let lo = Math.min(...used.map((s) => Math.min(s.m, s.m2))) - 2, hi = Math.max(...used.map((s) => Math.max(s.m, s.m2))) + 2;
+    const padT = 22, padB = 14, pps = 62, ph = Math.max(70, cw * 0.3);
+    const y = (m) => padT + (hi - m) / (hi - lo) * (ch - padT - padB);
+    const x = (t) => ph + (t - now) * pps;
+    cx.clearRect(0, 0, cw, ch);
+    // zone bands + note lines
+    ZONES.forEach((z) => {
+      const top = Math.min(hi, z.hi + 0.5), bot = Math.max(lo, z.lo - 0.5);
+      if (top <= bot) return;
+      cx.fillStyle = z.color + '14'; cx.fillRect(0, y(top), cw, y(bot) - y(top));
+    });
+    cx.font = '600 11px system-ui, sans-serif'; cx.textBaseline = 'middle';
+    const labelled = new Set(used.flatMap((s) => [s.m, s.m2]));
+    for (let m = Math.ceil(lo); m <= Math.floor(hi); m++) {
+      const on = labelled.has(m);
+      cx.strokeStyle = on ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.05)';
+      cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, y(m)); cx.lineTo(cw, y(m)); cx.stroke();
+      if (on && (hi - lo < 16 || rel(m) === 0 || rel(m) === 7 || m === Math.max(...labelled) || m === Math.min(...labelled))) {
+        cx.fillStyle = 'rgba(203,213,225,0.85)'; cx.textAlign = 'left';
+        cx.fillText(nameOf(m) + ' ' + SWARA[rel(m)], 6, y(m) - 8);
+      }
+    }
+    // guide path
+    cx.lineCap = 'round'; cx.lineJoin = 'round';
+    workout.segs.forEach((s) => {
+      if (s.kind === 'rest') return;
+      const x0 = x(s.t0), x1 = x(s.t1);
+      if (x1 < -20 || x0 > cw + 20) return;
+      const past = s.t1 <= now;
+      cx.strokeStyle = past ? 'rgba(148,163,184,0.35)' : zoneOf(Math.round(s.m)).color;
+      cx.lineWidth = 9; cx.globalAlpha = past ? 1 : 0.85;
+      cx.beginPath(); cx.moveTo(x0 + 4, y(s.m)); cx.lineTo(x1 - 4, y(s.m2)); cx.stroke();
+      cx.globalAlpha = 1;
+    });
+    // playhead
+    cx.strokeStyle = 'rgba(255,255,255,0.35)'; cx.lineWidth = 1.5; cx.setLineDash([4, 5]);
+    cx.beginPath(); cx.moveTo(ph, 4); cx.lineTo(ph, ch - 4); cx.stroke(); cx.setLineDash([]);
+    // your voice (white trail + dot)
+    const pn = performance.now() / 1000;
+    while (micTrail.length && pn - micTrail[0].t > 6) micTrail.shift();
+    if (micTrail.length) {
+      cx.fillStyle = 'rgba(255,255,255,0.55)';
+      micTrail.forEach((p) => {
+        const px = ph - (pn - p.t) * pps, m = Math.max(lo, Math.min(hi, p.m));
+        if (px > -4) { cx.beginPath(); cx.arc(px, y(m), 2.2, 0, 6.3); cx.fill(); }
+      });
+      const last = micTrail[micTrail.length - 1];
+      if (pn - last.t < 0.25) {
+        const m = Math.max(lo, Math.min(hi, last.m));
+        cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(ph, y(m), 6, 0, 6.3); cx.fill();
+        cx.strokeStyle = '#0b1020'; cx.lineWidth = 2; cx.stroke();
+      }
+    }
+    // the glowing pitch ball
+    const p = pitchAt(now);
+    if (p.m != null) {
+      const col = zoneOf(Math.round(p.m)).color, by = y(p.m);
+      if (p.live) {
+        const pulse = 1 + 0.08 * Math.sin(now * 6);
+        const grad = cx.createRadialGradient(ph, by, 2, ph, by, 34 * pulse);
+        grad.addColorStop(0, col + 'cc'); grad.addColorStop(1, col + '00');
+        cx.fillStyle = grad; cx.beginPath(); cx.arc(ph, by, 34 * pulse, 0, 6.3); cx.fill();
+        cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(ph, by, 11, 0, 6.3); cx.fill();
+        cx.fillStyle = col; cx.beginPath(); cx.arc(ph, by, 8, 0, 6.3); cx.fill();
+      } else {
+        cx.strokeStyle = col; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(ph, by, 10, 0, 6.3); cx.stroke();
+      }
+      cx.fillStyle = '#fff'; cx.font = '800 13px system-ui, sans-serif'; cx.textAlign = 'center';
+      const lm = Math.round(p.m);
+      cx.fillText(nameOf(lm) + ' · ' + SWARA[rel(lm)], Math.max(40, ph), Math.max(11, by - 24));
+    }
+  }
+  window.addEventListener('resize', () => { sizeCanvas(); needFrame(); });
+
+  /* ---------- Live mic pitch finder (YIN) ---------- */
+  let mic = null;
+  const micBtn = $('micBtn'), micNote = $('micNote'), micSub = $('micSub'), micPill = $('micZonePill'),
+    meterDot = $('meterDot'), micCoach = $('micCoach'), micWarn = $('micWarn');
+  const FMIN = 65, FMAX = 600, W = 4096;   // ~85 ms of voice per reading
+  let yinBuf = null;
+  function detectPitch(buf, sr) {
+    let sum = 0;
+    for (let i = 0; i < W; i++) sum += buf[i] * buf[i];
+    const rms = Math.sqrt(sum / W);
+    if (rms < 0.012) return { rms, freq: 0 };                 // silence gate
+    const tauMin = Math.floor(sr / FMAX), tauMax = Math.min(buf.length - W - 1, Math.ceil(sr / FMIN));
+    if (!yinBuf || yinBuf.length < tauMax + 2) yinBuf = new Float32Array(tauMax + 2);
+    const d = yinBuf; d[0] = 1;
+    let running = 0, best = -1, bestVal = 1;
+    for (let tau = 1; tau <= tauMax; tau++) {
+      let s = 0;
+      for (let i = 0; i < W; i += 4) { const x = buf[i] - buf[i + tau]; s += x * x; }
+      running += s; d[tau] = running > 0 ? s * tau / running : 1;   // cumulative mean normalised difference
+    }
+    for (let tau = tauMin; tau <= tauMax; tau++) {
+      if (d[tau] < 0.14) { while (tau + 1 <= tauMax && d[tau + 1] < d[tau]) tau++; best = tau; bestVal = d[tau]; break; }
+      if (d[tau] < bestVal) { bestVal = d[tau]; best = tau; }
+    }
+    if (best < 0 || bestVal > 0.3) return { rms, freq: 0 };       // loud but not a steady pitch
+    let tau = best;
+    if (best > 1 && best < tauMax) {                              // parabolic refinement
+      const a = d[best - 1], b = d[best], c = d[best + 1], den = a + c - 2 * b;
+      if (den) tau = best + (a - c) / (2 * den);
+    }
+    return { rms, freq: sr / tau, conf: 1 - bestVal };
+  }
+  const median = (arr) => { const s = arr.slice().sort((a, b) => a - b); return s[s.length >> 1]; };
+
+  async function startMic() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      micSub.textContent = 'This browser cannot open the microphone. Try Chrome over https.'; return;
+    }
+    const a = audio();
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (e) {
+      micSub.textContent = e && e.name === 'NotAllowedError'
+        ? 'Microphone blocked. Tap the lock icon in the address bar, allow Microphone, then try again.'
+        : 'Could not open the microphone (' + (e && e.name || 'error') + ').';
+      return;
+    }
+    a.resume().catch(() => {});
+    const source = a.createMediaStreamSource(stream), an = a.createAnalyser();
+    an.fftSize = 8192; an.smoothingTimeConstant = 0;
+    source.connect(an);                                         // analysis only: never routed to the speaker
+    mic = { stream, source, an, buf: new Float32Array(8192), hist: [], avg: null, far: 0, shown: null, lastUi: 0, okState: false, lastM: null, noisy: 0, fry: 0, quiet: 0 };
+    micBtn.textContent = 'Turn Off Live Mic'; micBtn.classList.add('btn-active');
+    micSub.textContent = 'Listening… sing one steady note';
+    setActive('mic', true);
+    mic.timer = setInterval(micTick, 60);
+    needFrame();
+  }
+  function stopMic() {
+    if (!mic) return;
+    clearInterval(mic.timer);
+    mic.stream.getTracks().forEach((t) => t.stop());
+    try { mic.source.disconnect(); } catch (e) {}
+    mic = null; micTrail.length = 0;
+    if (raagRun && raagRun.mode === 'sing') stopRaag('Mic turned off.');
+    micBtn.textContent = 'Turn On Live Mic'; micBtn.classList.remove('btn-active');
+    micNote.textContent = '--'; micNote.style.color = ''; micSub.textContent = 'Microphone off';
+    micPill.textContent = 'Waiting for voice…'; micPill.style.background = ''; micPill.style.color = '';
+    meterDot.style.left = '50%'; meterDot.style.background = '#64748b';
+    micCoach.textContent = 'Sing a steady “Aa” or “Mmm”'; micWarn.style.display = 'none';
+    setActive('mic', false); needFrame();
+  }
+  micBtn.addEventListener('click', () => (mic ? stopMic() : startMic()));
+
+  function micTick() {
+    if (!mic) return;
+    mic.an.getFloatTimeDomainData(mic.buf);
+    const r = detectPitch(mic.buf, audio().sampleRate);
+    if (r.freq) {
+      // Smooth in three steps: median of the last 7 readings (drops stray blips),
+      // then a running average, then only refresh the display a few times a second.
+      mic.hist.push(midiOf(r.freq)); if (mic.hist.length > 7) mic.hist.shift();
+      mic.noisy = 0; mic.quiet = 0;
+      const med = median(mic.hist);
+      if (mic.avg == null) mic.avg = med;
+      else if (Math.abs(med - mic.avg) > 1.2) {            // a real move to another note: follow it quickly
+        if (++mic.far >= 3) { mic.avg = med; mic.far = 0; }
+      } else { mic.far = 0; mic.avg += (med - mic.avg) * 0.18; }
+      const mf = mic.avg;
+      mic.lastM = mf;
+      micTrail.push({ t: performance.now() / 1000, m: mf });
+      raagHear(median(mic.hist.slice(-3)));   // quicker reading for note-by-note checks
+      mic.fry = freqOf(med) < 82.4 ? mic.fry + 1 : Math.max(0, mic.fry - 1);
+      // The note name only changes once the voice has clearly settled on the next note.
+      if (mic.shown == null || Math.abs(mf - mic.shown) > 0.65) mic.shown = Math.round(mf);
+      const m = mic.shown, cents = Math.max(-60, Math.min(60, (mf - m) * 100)), z = zoneOf(m);
+      meterDot.style.left = Math.max(2, Math.min(98, 50 + cents * 0.8)) + '%';
+      const now = performance.now();
+      if (now - mic.lastUi > 280) {
+        mic.lastUi = now;
+        micNote.textContent = nameOf(m); micNote.style.color = z.color;
+        micSub.textContent = swaraLong(m) + ' · about ' + Math.round(freqOf(mf)) + ' Hz';
+        micPill.textContent = 'Zone ' + z.id + ' · ' + z.name; micPill.style.background = z.color; micPill.style.color = '#07101f';
+        mic.okState = Math.abs(cents) <= (mic.okState ? 24 : 15);   // sticky, so it does not flicker at the edge
+        meterDot.style.background = mic.okState ? '#10b981' : '#f59e0b';
+        micCoach.textContent = mic.okState ? 'Right on target!' : cents < 0 ? 'Slide slightly higher ↑' : 'Slide slightly lower ↓';
+        micCoach.style.color = mic.okState ? '#34d399' : '#fbbf24';
+      }
+    } else if (r.rms >= 0.012) {
+      // Sound without a steady pitch. Right after a very low note, that is the rattle of vocal fry.
+      mic.noisy++;
+      if (mic.lastM != null && mic.lastM < 45.5 && mic.noisy >= 3) mic.fry = Math.min(12, mic.fry + 1);
+      if (mic.noisy > 8) { mic.hist.length = 0; mic.avg = null; mic.shown = null; micCoach.textContent = 'Hold one steady note'; micCoach.style.color = ''; }
+    } else {
+      mic.quiet++; mic.noisy = 0; mic.fry = Math.max(0, mic.fry - 1);
+      if (mic.quiet > 8) {
+        mic.hist.length = 0; mic.lastM = null; mic.avg = null; mic.shown = null; mic.far = 0;
+        meterDot.style.background = '#64748b';
+        micCoach.textContent = 'Sing a steady “Aa” or “Mmm”'; micCoach.style.color = '';
+        micPill.textContent = 'Waiting for voice…'; micPill.style.background = ''; micPill.style.color = '';
+      }
+    }
+    micWarn.style.display = mic.fry >= 4 ? 'block' : 'none';
+  }
+
+  /* ---------- Raag practice ---------- */
+  // Notes are semitones from Sa (negative = lower octave, 12 = upper Sa). null = a short breath between groups.
+  const RAAGS = [
+    { id: 'yaman', name: 'Yaman', when: 'Evening', feel: 'calm, devotional, wide open',
+      rule: 'All natural notes except a raised Ma (Ma♯). Going up, it likes to skip Sa and start from the low Ni.',
+      aaroh: [-1, 2, 4, 6, 9, 11, 12], avroh: [12, 11, 9, 7, 6, 4, 2, 0],
+      phrases: [['Sa, Ni Re Ga, Re Sa', [0, null, -1, 2, 4, null, 2, 0]], ['Ni Re Ga Ma♯ Pa', [-1, 2, 4, 6, 7]], ['Pa Ma♯ Ga Re Sa', [7, 6, 4, 2, 0]]] },
+    { id: 'bhupali', name: 'Bhupali', when: 'Early evening', feel: 'bright, peaceful, simple',
+      rule: 'Only five notes: Sa Re Ga Pa Dha. No Ma and no Ni at all. The easiest raag to start with.',
+      aaroh: [0, 2, 4, 7, 9, 12], avroh: [12, 9, 7, 4, 2, 0],
+      phrases: [['Ga Re Sa Dha, Sa Re Ga', [4, 2, 0, -3, null, 0, 2, 4]], ['Pa Ga, Dha Pa Ga', [7, 4, null, 9, 7, 4]], ['Ga Re Sa', [4, 2, 0]]] },
+    { id: 'durga', name: 'Durga', when: 'Late evening', feel: 'strong, open, uplifting',
+      rule: 'Five notes: Sa Re Ma Pa Dha. No Ga and no Ni. Ma to Re is its favourite jump.',
+      aaroh: [0, 2, 5, 7, 9, 12], avroh: [12, 9, 7, 5, 2, 0],
+      phrases: [['Sa Re Ma Pa Dha', [0, 2, 5, 7, 9]], ['Ma Pa Dha, Ma Re', [5, 7, 9, null, 5, 2]], ['Ma Re, Dha Sa', [5, 2, null, -3, 0]]] },
+    { id: 'bhairav', name: 'Bhairav', when: 'Early morning', feel: 'serious, sunrise, meditative',
+      rule: 'Lowered Re and lowered Dha (Re♭, Dha♭); everything else natural. Lean gently on those two notes.',
+      aaroh: [0, 1, 4, 5, 7, 8, 11, 12], avroh: [12, 11, 8, 7, 5, 4, 1, 0],
+      phrases: [['Ga Ma Dha♭ Dha♭ Pa', [4, 5, 8, 8, 7]], ['Ga Ma Re♭ Re♭ Sa', [4, 5, 1, 1, 0]], ['Sa Re♭ Ga Ma Pa', [0, 1, 4, 5, 7]]] },
+    { id: 'kafi', name: 'Kafi', when: 'Late night / spring', feel: 'folk-like, playful, sweet',
+      rule: 'Lowered Ga and lowered Ni (Ga♭, Ni♭); everything else natural. Many folk tunes and Holi songs live here.',
+      aaroh: [0, 2, 3, 5, 7, 9, 10, 12], avroh: [12, 10, 9, 7, 5, 3, 2, 0],
+      phrases: [['Sa Sa Re Re Ga♭ Ga♭ Ma Ma Pa', [0, 0, 2, 2, 3, 3, 5, 5, 7]], ['Ma Pa Dha Ni♭ Dha Pa', [5, 7, 9, 10, 9, 7]], ['Pa Ma Ga♭ Re Sa', [7, 5, 3, 2, 0]]] },
+    { id: 'bhairavi', name: 'Bhairavi', when: 'Morning / concert closer', feel: 'tender, longing, emotional',
+      rule: 'Re, Ga, Dha and Ni are all lowered (Re♭ Ga♭ Dha♭ Ni♭). Sing it softly.',
+      aaroh: [0, 1, 3, 5, 7, 8, 10, 12], avroh: [12, 10, 8, 7, 5, 3, 1, 0],
+      phrases: [['Ma Ga♭, Sa Re♭ Sa', [5, 3, null, 0, 1, 0]], ['Dha♭ Ni♭ Sa', [-4, -2, 0]], ['Ga♭ Ma Dha♭ Pa, Ma Ga♭ Re♭ Sa', [3, 5, 8, 7, null, 5, 3, 1, 0]]] },
+  ];
+  const raagTabs = $('raagTabs'), raagPad = $('raagPad'), phraseList = $('phraseList'), raagStatus = $('raagStatus'),
+    raagListenBtn = $('raagListenBtn'), raagSingBtn = $('raagSingBtn'), holdBar = $('holdBar');
+  let raag = RAAGS[0], phraseIdx = 2, tempo = 0.75, raagRun = null; // raagRun: {mode, timer, voice, practice}
+  try { const r = RAAGS.find((x) => x.id === localStorage.getItem('voiceStudio.raag')); if (r) { raag = r; } } catch (e) {}
+  bindPad(raagPad);
+  const raagPhrases = () => [['Aaroh (going up)', raag.aaroh], ['Avroh (coming down)', raag.avroh]]
+    .concat(raag.phrases.map((p, i) => ['Signature phrase ' + (i + 1), p[1]]));
+  const sayNote = (off) => SWARA_LONG[rel(sa + off)] + ' (' + nameOf(sa + off) + ')';
+
+  function renderRaag() {
+    stopRaag();
+    raagTabs.innerHTML = '';
+    RAAGS.forEach((r) => {
+      const b = document.createElement('button');
+      b.className = 'raag-tab' + (r === raag ? ' active' : ''); b.dataset.raag = r.id; b.textContent = r.name;
+      b.setAttribute('aria-pressed', r === raag); raagTabs.appendChild(b);
+    });
+    $('raagInfo').innerHTML = '<b>Raag ' + raag.name + '</b> · ' + raag.when + ' · ' + raag.feel + '<br>' + raag.rule;
+    // hold-to-play pad: every note the raag uses in these phrases, low to high
+    const all = new Set(raag.aaroh.concat(raag.avroh));
+    raag.phrases.forEach((p) => p[1].forEach((o) => { if (o != null) all.add(o); }));
+    raagPad.innerHTML = '';
+    [...all].sort((a, b) => a - b).forEach((off) => {
+      const m = sa + off, z = zoneOf(m), b = document.createElement('button');
+      b.className = 'note-btn' + (rel(m) === 0 ? ' is-sa' : ''); b.dataset.midi = m; b.style.setProperty('--z-color', z.color);
+      b.setAttribute('aria-label', nameOf(m) + ', ' + swaraLong(m) + '. Hold to hear.');
+      b.innerHTML = '<span class="n-swara">' + swaraShort(m) + '</span><span class="n-pitch">' + nameOf(m) + '</span>';
+      raagPad.appendChild(b);
+    });
+    phraseList.innerHTML = '';
+    raagPhrases().forEach(([label, notes], i) => {
+      const row = document.createElement('div');
+      row.className = 'phrase-row' + (i === phraseIdx ? ' selected' : ''); row.dataset.idx = i;
+      let chips = '';
+      notes.forEach((off, k) => {
+        chips += off == null ? '<span class="sw-gap">,</span>'
+          : '<button class="sw-chip" data-k="' + k + '" data-midi="' + (sa + off) + '" aria-label="' + sayNote(off) + '"><b>' +
+            swaraShort(sa + off) + '</b><small>' + nameOf(sa + off) + '</small></button>';
+      });
+      row.innerHTML = '<div class="phrase-label"><span>' + label + '</span><span>' + (i === phraseIdx ? 'selected' : 'tap to select') +
+        '</span></div><div class="phrase-chips">' + chips + '</div>';
+      phraseList.appendChild(row);
+    });
+    $('raagSummary').style.display = 'none'; showStreak();
+    raagStatus.textContent = 'Selected: ' + raagPhrases()[phraseIdx][0] + '. Press Listen, or Sing it back to have the mic check each note.';
+  }
+  const chipAt = (k) => phraseList.querySelector('.phrase-row[data-idx="' + phraseIdx + '"] .sw-chip[data-k="' + k + '"]');
+  const clearChips = (cls) => phraseList.querySelectorAll('.sw-chip').forEach((c) => c.classList.remove(...cls));
+
+  function stopRaag(msg) {
+    if (!raagRun) return;
+    clearTimeout(raagRun.timer); if (raagRun.voice) raagRun.voice.stop();
+    if (raagRun.startedDrone) stopDrone();
+    raagRun = null; clearChips(['lit', 'target', 'done', 'miss', 'skip']);
+    raagDailyBtn.textContent = '🙌 Start hands-free practice'; raagDailyBtn.classList.remove('btn-active');
+    raagLive.style.display = 'none';
+    raagListenBtn.textContent = '▶ Listen'; raagListenBtn.classList.remove('btn-active');
+    raagSingBtn.textContent = '🎤 Sing it back'; raagSingBtn.classList.remove('btn-active');
+    holdBar.style.display = 'none';
+    if (msg) raagStatus.textContent = msg;
+    setActive('raag', false);
+  }
+  // Plays the selected phrase with the chips lighting up; calls done() at the end.
+  function playPhrase(run, done) {
+    const notes = raagPhrases()[phraseIdx][1]; let k = 0;
+    const step = () => {
+      if (raagRun !== run) return;
+      clearChips(['lit']);
+      if (k >= notes.length) { done(); return; }
+      const off = notes[k], idx = k++;
+      if (off == null) { run.timer = setTimeout(step, tempo * 650); return; }
+      run.voice = startVoice(sa + off, 0.3);
+      const c = chipAt(idx); if (c) c.classList.add('lit');
+      raagStatus.textContent = '♪ ' + sayNote(off);
+      const last = k >= notes.length;
+      run.timer = setTimeout(() => {
+        if (raagRun !== run) return;
+        run.voice.stop(); run.voice = null;
+        run.timer = setTimeout(step, last ? 350 : 60);
+      }, tempo * 1000 * (last ? 1.6 : 1));
+    };
+    step();
+  }
+  function beginRaag(mode) {
+    stopScale(); stopWorkout(); stopRaag();
+    const run = { mode, timer: 0, voice: null, practice: null }; raagRun = run;
+    const btn = mode === 'listen' ? raagListenBtn : mode === 'sing' ? raagSingBtn : raagDailyBtn;
+    btn.textContent = 'Stop'; btn.classList.add('btn-active');
+    setActive('raag', true);
+    return run;
+  }
+  raagListenBtn.addEventListener('click', () => {
+    audio();
+    if (raagRun) { stopRaag('Stopped.'); return; }
+    const run = beginRaag('listen');
+    playPhrase(run, () => stopRaag('Now you: press Sing it back, or tap single notes to hear them again.'));
+  });
+  raagSingBtn.addEventListener('click', async () => {
+    audio();
+    if (raagRun) { stopRaag('Stopped.'); return; }
+    const run = beginRaag('sing');
+    raagStatus.textContent = 'Opening the microphone…';
+    if (!mic) await startMic();
+    if (raagRun !== run) return;
+    if (!mic) { stopRaag('The mic is needed for this. Allow microphone access, or just use Listen and sing along.'); return; }
+    playPhrase(run, () => startTurn(run));
+  });
+  function startTurn(run) {
+    const notes = raagPhrases()[phraseIdx][1];
+    const order = notes.map((o, k) => (o == null ? -1 : k)).filter((k) => k >= 0);
+    run.practice = { notes, order, pos: 0, hold: 0, quietUntil: performance.now() + 350, started: performance.now(), slips: 0, wasOff: false };
+    holdBar.style.display = 'block'; holdBar.firstElementChild.style.width = '0';
+    showTarget(run);
+  }
+  function showTarget(run) {
+    const pr = run.practice; clearChips(['target']);
+    const c = chipAt(pr.order[pr.pos]); if (c) { c.classList.add('target'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    raagStatus.textContent = 'Your turn (' + (pr.pos + 1) + ' of ' + pr.order.length + '): sing ' + sayNote(pr.notes[pr.order[pr.pos]]) + ' and hold it';
+  }
+  const NEED = 5; // mic frames (~0.3 s) the note must be held
+  // Called from the mic loop with the sung pitch (fractional MIDI). Any octave counts.
+  function raagHear(mf) {
+    if (raagRun && raagRun.mode === 'daily') { dailyHear(mf); return; }
+    const run = raagRun, pr = run && run.practice;
+    if (!pr || performance.now() < pr.quietUntil) return;
+    const k = pr.order[pr.pos], target = sa + pr.notes[k];
+    let d = (((mf - target) % 12) + 12) % 12; if (d > 6) d -= 12;
+    if (Math.abs(d) <= 0.45) {
+      pr.hold++; pr.wasOff = false;
+    } else {
+      pr.hold = Math.max(0, pr.hold - 2);
+      if (!pr.wasOff && Math.abs(d) > 0.8) { pr.slips++; pr.wasOff = true; }
+      raagStatus.textContent = 'Sing ' + sayNote(pr.notes[k]) + ' — you are ' + (Math.abs(d) < 1.5 ? 'a little ' : '') + (d < 0 ? 'low, slide up ↑' : 'high, slide down ↓');
+    }
+    holdBar.firstElementChild.style.width = Math.min(100, pr.hold / NEED * 100) + '%';
+    if (pr.hold < NEED) return;
+    const c = chipAt(k); if (c) { c.classList.remove('target'); c.classList.add('done'); }
+    pr.pos++; pr.hold = 0; pr.wasOff = false;
+    // The same note twice in a row needs a fresh hold, so give a short gap before counting again.
+    pr.quietUntil = performance.now() + (pr.pos < pr.order.length && pr.notes[pr.order[pr.pos]] === pr.notes[k] ? 450 : 120);
+    holdBar.firstElementChild.style.width = '0';
+    if (pr.pos < pr.order.length) { showTarget(run); return; }
+    const secs = ((performance.now() - pr.started) / 1000).toFixed(0);
+    const stars = pr.slips <= 1 ? '★★★' : pr.slips <= pr.order.length ? '★★☆' : '★☆☆';
+    const doneChips = [...phraseList.querySelectorAll('.sw-chip.done')];
+    run.practice = null; raagRun = null;
+    raagSingBtn.textContent = '🎤 Sing it back'; raagSingBtn.classList.remove('btn-active');
+    holdBar.style.display = 'none'; setActive('raag', false);
+    raagStatus.textContent = stars + ' All ' + pr.order.length + ' notes in ' + secs + ' s. ' +
+      (pr.slips <= 1 ? 'Beautiful. Try the next phrase or a faster speed.' : 'Good. Go again and aim to land each note first time.');
+    setTimeout(() => doneChips.forEach((x) => x.classList.remove('done')), 2500);
+  }
+  /* ----- Hands-free daily practice: call, then a timed echo that is marked note by note ----- */
+  const raagDailyBtn = $('raagDailyBtn'), raagLive = $('raagLive'), raagWant = $('raagWant'), raagYou = $('raagYou'), raagSummary = $('raagSummary');
+  const DAILY_ORDER = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]; // every phrase twice
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  function readStreak() { try { return JSON.parse(localStorage.getItem('voiceStudio.days')) || {}; } catch (e) { return {}; } }
+  function showStreak() {
+    const s = readStreak();
+    $('raagStreak').textContent = s.last === today()
+      ? '✓ Practised today · ' + s.streak + '-day streak' : 'Not practised yet today' + (s.streak ? ' · last streak ' + s.streak + ' days' : '');
+  }
+  function bumpStreak() {
+    const s = readStreak(); if (s.last === today()) return;
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yKey = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
+    try { localStorage.setItem('voiceStudio.days', JSON.stringify({ last: today(), streak: s.last === yKey ? (s.streak || 0) + 1 : 1 })); } catch (e) {}
+    showStreak();
+  }
+  function selectPhrase(i) {
+    phraseIdx = i;
+    phraseList.querySelectorAll('.phrase-row').forEach((row) => {
+      const on = +row.dataset.idx === i; row.classList.toggle('selected', on);
+      row.querySelector('.phrase-label span:last-child').textContent = on ? 'selected' : 'tap to select';
+      if (on) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  }
+  raagDailyBtn.addEventListener('click', async () => {
+    audio();
+    if (raagRun) { stopRaag('Stopped. Press Start hands-free practice whenever you are ready.'); return; }
+    const run = beginRaag('daily');
+    raagSummary.style.display = 'none';
+    raagStatus.textContent = 'Opening the microphone…';
+    if (!mic) await startMic();
+    if (raagRun !== run) return;
+    if (!mic) { stopRaag('The mic is needed for this. Allow microphone access and try again.'); return; }
+    if ($('raagHumChk').checked && !drone) { startDrone(); run.startedDrone = true; }
+    run.daily = { round: 1, hits: 0, total: 0, stats: {}, resp: null };
+    raagLive.style.display = 'flex'; raagYou.textContent = '…';
+    dailyNext(run, 0);
+  });
+  function dailyNext(run, i) {
+    if (raagRun !== run) return;
+    const d = run.daily;
+    if (i >= DAILY_ORDER.length) { dailyRoundEnd(run); return; }
+    selectPhrase(DAILY_ORDER[i]); clearChips(['lit', 'target', 'done', 'miss', 'skip']);
+    raagWant.textContent = '…'; raagYou.textContent = 'listen'; raagYou.style.color = '';
+    const head = 'Round ' + d.round + ' · ' + (i + 1) + '/' + DAILY_ORDER.length + ' · ';
+    d.head = head;
+    const origStatus = raagPhrases()[phraseIdx][0];
+    playPhrase(run, () => {
+      raagStatus.textContent = head + 'your turn: ' + origStatus;
+      run.timer = setTimeout(() => dailyRespond(run, i), 450);
+    });
+    raagStatus.textContent = head + 'listen: ' + origStatus;
+  }
+  function dailyClose(note) {
+    if (!note || note.closed) return; note.closed = true;
+    const c = chipAt(note.k); if (!c) return;
+    c.classList.remove('target'); if (!note.hit) c.classList.add(note.voiced >= 2 ? 'miss' : 'skip');
+  }
+  function dailyRespond(run, i) {
+    const d = run.daily, notes = raagPhrases()[phraseIdx][1]; let k = 0;
+    const r = d.resp = { cur: null, prev: null, list: [] };
+    const step = () => {
+      if (raagRun !== run) return;
+      dailyClose(r.cur);
+      if (k >= notes.length) {                       // phrase over: short grace for a late last note, then tally
+        run.timer = setTimeout(() => {
+          if (raagRun !== run) return;
+          r.list.forEach((n) => {
+            const key = rel(sa + n.off), st = d.stats[key] || (d.stats[key] = { hit: 0, n: 0 });
+            st.n++; d.total++; if (n.hit) { st.hit++; d.hits++; }
+          });
+          d.resp = null;
+          const got = r.list.filter((n) => n.hit).length;
+          raagStatus.textContent = d.head + got + ' of ' + r.list.length + ' notes right';
+          run.timer = setTimeout(() => dailyNext(run, i + 1), 700);
+        }, 350);
+        return;
+      }
+      const off = notes[k], idx = k++;
+      if (off == null) { if (r.cur) r.prev = r.cur; r.cur = null; run.timer = setTimeout(step, tempo * 650); return; }
+      const dur = tempo * 1000 * (k >= notes.length ? 1.6 : 1) + 60;
+      if (r.cur) r.prev = r.cur;
+      r.cur = { k: idx, off, t0: performance.now(), dur, good: 0, voiced: 0, hit: false, closed: false };
+      r.list.push(r.cur);
+      const c = chipAt(idx); if (c) c.classList.add('target');
+      raagWant.textContent = SWARA_LONG[rel(sa + off)];
+      run.timer = setTimeout(step, dur);
+    };
+    step();
+  }
+  const pcDiff = (mf, off) => { let x = (((mf - sa - off) % 12) + 12) % 12; if (x > 6) x -= 12; return x; };
+  function dailyHear(mf) {
+    const run = raagRun, d = run.daily, r = d.resp;
+    if (!r) return;                                   // our own guide tone is playing: ignore the mic
+    const cur = r.cur, mark = (n) => {
+      if (++n.good >= 3 && !n.hit) { n.hit = true; const c = chipAt(n.k); if (c) { c.classList.remove('miss', 'skip'); c.classList.add('done'); } }
+    };
+    const sung = SWARA_LONG[rel(Math.round(mf))];
+    if (!cur) { raagYou.textContent = 'you: ' + sung; raagYou.style.color = ''; return; }
+    const x = pcDiff(mf, cur.off), early = performance.now() - cur.t0 < 0.4 * cur.dur;
+    if (Math.abs(x) <= 0.5) {
+      cur.voiced++; mark(cur);
+      raagYou.textContent = 'you: ' + sung + ' ✓'; raagYou.style.color = '#34d399';
+    } else if (early && r.prev && !r.prev.hit && Math.abs(pcDiff(mf, r.prev.off)) <= 0.5) {
+      mark(r.prev);                                   // still finishing the previous note a touch late: give credit
+    } else {
+      if (!early) cur.voiced++;
+      raagYou.textContent = 'you: ' + sung + (x < 0 ? ' · go up ↑' : ' · come down ↓'); raagYou.style.color = '#fbbf24';
+    }
+  }
+  function dailyRoundEnd(run) {
+    const d = run.daily, pct = d.total ? Math.round(d.hits / d.total * 100) : 0;
+    const shaky = Object.keys(d.stats).filter((k) => d.stats[k].hit / d.stats[k].n < 0.6)
+      .sort((a, b) => d.stats[a].hit / d.stats[a].n - d.stats[b].hit / d.stats[b].n).slice(0, 3)
+      .map((k) => SWARA_LONG[k] + ' (' + d.stats[k].hit + '/' + d.stats[k].n + ')');
+    raagSummary.style.display = 'block';
+    raagSummary.textContent = 'Round ' + d.round + ' of ' + raag.name + ': ' + d.hits + ' of ' + d.total + ' notes right (' + pct + '%). ' +
+      (shaky.length ? 'Needs work: ' + shaky.join(', ') + '.' : 'Every note was solid.');
+    if (d.hits >= d.total * 0.3) bumpStreak();
+    raagStatus.textContent = 'Round ' + d.round + ' done. Breathe… the next round starts by itself. Press Stop to finish.';
+    raagWant.textContent = '…'; raagYou.textContent = '';
+    d.round++; d.hits = 0; d.total = 0; d.stats = {};
+    run.timer = setTimeout(() => dailyNext(run, 0), 4000);
+  }
+
+  raagTabs.addEventListener('click', (e) => {
+    const b = e.target.closest('.raag-tab'); if (!b) return;
+    raag = RAAGS.find((r) => r.id === b.dataset.raag); phraseIdx = 2;
+    try { localStorage.setItem('voiceStudio.raag', raag.id); } catch (err) {}
+    renderRaag();
+  });
+  phraseList.addEventListener('click', (e) => {
+    const row = e.target.closest('.phrase-row'); if (!row) return;
+    const chip = e.target.closest('.sw-chip');
+    if (raagRun && raagRun.mode === 'daily') return;
+    if (+row.dataset.idx !== phraseIdx) {
+      phraseIdx = +row.dataset.idx; renderRaag();
+    }
+    if (chip && !(raagRun && raagRun.mode === 'daily')) { // hear one note; keep the mic from counting our own tone
+      if (raagRun && raagRun.practice) raagRun.practice.quietUntil = performance.now() + 900;
+      if (raagRun && raagRun.voice) return;
+      const v = startVoice(+chip.dataset.midi, 0.3); setTimeout(() => v.stop(), 700);
+    }
+  });
+  document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
+    tempo = +b.dataset.tempo;
+    document.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+  }));
+
+  /* ---------- Home Note picker ---------- */
+  function setSa(m, save) {
+    sa = m;
+    document.querySelectorAll('.sa-btn').forEach((b) => {
+      const on = +b.dataset.midi === sa; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+    });
+    if (save) { try { localStorage.setItem(SA_KEY, String(sa)); } catch (e) {} }
+    stopScale('Home Note set to ' + nameOf(sa) + '. Press Auto-Play Scale to sing along.'); stopWorkout();
+    renderMap(); renderStrip(); renderRaag();
+    workout = buildWorkout(workoutId); cueEl.textContent = workout.ready;
+    if (drone) { stopDrone(); startDrone(); }
+    needFrame();
+  }
+  document.querySelectorAll('.sa-btn').forEach((b) => b.addEventListener('click', () => setSa(+b.dataset.midi, true)));
+
+  /* ---------- Drop the offline worker an earlier version of this page registered ---------- */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+    if (window.caches) caches.keys().then((ks) => ks.filter((k) => k.startsWith('voice-studio-')).forEach((k) => caches.delete(k))).catch(() => {});
+  }
+
+  /* ---------- Pages ---------- */
+  const PAGES = ['hum', 'raags', 'notes', 'workout', 'mic', 'words'];
+  let page = null;
+  function showPage(id) {
+    if (!PAGES.includes(id)) id = 'hum';
+    if (id === page) return;
+    // The hum and the mic carry on across pages; guided playback belongs to its own page.
+    if (page === 'hum') stopScale();
+    if (page === 'workout') stopWorkout();
+    if (page === 'raags') stopRaag();
+    releaseAllHeld();
+    page = id;
+    document.querySelectorAll('.card[data-page]').forEach((c) => c.classList.toggle('page-on', c.dataset.page === id));
+    document.querySelectorAll('.tab').forEach((t) => {
+      const on = t.dataset.go === id; t.classList.toggle('active', on);
+      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+    if (id === 'workout') { sizeCanvas(); needFrame(); }
+  }
+  $('tabbar').addEventListener('click', (e) => {
+    const t = e.target.closest('.tab'); if (!t) return;
+    if (location.hash.slice(1) !== t.dataset.go) location.hash = t.dataset.go; else showPage(t.dataset.go);
+  });
+  window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
+  /* ---------- Boot ---------- */
+  setSa(sa, false);
+  $('scaleStatus').textContent = 'Tip: start the Background Hum first so your ears lock onto your Home Note (Sa).';
+  showPage(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
