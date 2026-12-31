@@ -154,5 +154,26 @@
     "title": "You can now talk to my server",
     "desc": "A chat box on this site, answered by a small model on my own GPUs, with web search and image generation behind a careful gateway.",
     "date": "2026-12-09"
+  },
+  "world-time-board": {
+    "kicker": "Android",
+    "title": "World Time Board: weather and three other cities in one widget",
+    "desc": "An Android home screen widget with your city's weather and the time in three other cities. It is in testing on Google Play and I am looking for testers.",
+    "date": "2026-12-21",
+    "image": "https://arijitroy.com/assets/blog/world-time-board/cover.jpg"
+  },
+  "health-widget": {
+    "kicker": "Android",
+    "title": "Health Widget: Health Connect readings on your Home screen",
+    "desc": "An Android widget that shows up to ten of your own Health Connect readings on the Home screen. It is in testing on Google Play and I am looking for testers.",
+    "date": "2026-12-22",
+    "image": "https://arijitroy.com/assets/blog/health-widget/cover.jpg"
+  },
+  "voice-studio-android": {
+    "kicker": "Android",
+    "title": "Voice Studio is now an Android app",
+    "desc": "The singing practice page from this site is now an Android app that works offline. It is in testing on Google Play and I am looking for testers.",
+    "date": "2026-12-17",
+    "image": "https://arijitroy.com/assets/blog/voice-studio-android/cover.jpg"
   }
 }

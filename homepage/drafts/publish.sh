@@ -10,7 +10,8 @@ pathlib.Path("../html/blog/index.html").write_text(t.replace(a,a+pathlib.Path("i
 t=pathlib.Path("feed.xml.bak").read_text(); k=t.index('    <item>')
 pathlib.Path("../html/blog/feed.xml").write_text(t[:k]+pathlib.Path("feed-items.xml").read_text()+t[k:])
 PY
-# cache-bust site.css / site.js by content hash (Cloudflare caches them 4h)
 python3 postnav.py
+python3 sitemap.py
+# cache-bust site.css / site.js by content hash (Cloudflare caches them 4h)
 cd ../html
 for a in css/site.css js/site.js js/chat.js; do h=$(md5sum assets/$a | cut -c1-8); grep -rl "/assets/$a" --include=*.html . | xargs sed -i -E "s#/assets/$a(\?v=[0-9a-f]+)?\"#/assets/$a?v=$h\"#g"; done

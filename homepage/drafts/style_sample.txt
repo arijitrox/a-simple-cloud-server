@@ -1,6 +1,6 @@
 
     There is a certain irony in my situation. By day I test GPUs for a living —
-    validating unreleased silicon at AMD and measuring exactly what it can do. By
+    validating unreleased silicon and measuring exactly what it can do. By
     night I am the one wrestling with that silicon in the corner of my house. The industry pushes the narrative that AI
     is a utility you simply subscribe to, but I found myself increasingly uncomfortable
     with my thoughts and data traversing public networks to reach a black box. So I

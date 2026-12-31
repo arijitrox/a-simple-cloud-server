@@ -7,6 +7,27 @@
     <language>en</language>
     <atom:link href="https://arijitroy.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>Health Widget: Health Connect readings on your Home screen</title>
+      <link>https://arijitroy.com/blog/health-widget.html</link>
+      <guid>https://arijitroy.com/blog/health-widget.html</guid>
+      <pubDate>Tue, 22 Dec 2026 12:00:00 +0000</pubDate>
+      <description>An Android widget that shows up to ten of your own Health Connect readings on the Home screen. It is in testing on Google Play and I am looking for testers.</description>
+    </item>
+    <item>
+      <title>World Time Board: weather and three other cities in one widget</title>
+      <link>https://arijitroy.com/blog/world-time-board.html</link>
+      <guid>https://arijitroy.com/blog/world-time-board.html</guid>
+      <pubDate>Mon, 21 Dec 2026 12:00:00 +0000</pubDate>
+      <description>An Android home screen widget with your city's weather and the time in three other cities. It is in testing on Google Play and I am looking for testers.</description>
+    </item>
+    <item>
+      <title>Voice Studio is now an Android app</title>
+      <link>https://arijitroy.com/blog/voice-studio-android.html</link>
+      <guid>https://arijitroy.com/blog/voice-studio-android.html</guid>
+      <pubDate>Thu, 17 Dec 2026 12:00:00 +0000</pubDate>
+      <description>The singing practice page from this site is now an Android app that works offline. It is in testing on Google Play and I am looking for testers.</description>
+    </item>
+    <item>
       <title>You can now talk to my server</title>
       <link>https://arijitroy.com/blog/ask-my-server.html</link>
       <guid>https://arijitroy.com/blog/ask-my-server.html</guid>

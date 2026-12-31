@@ -11,6 +11,10 @@ for b in sorted(pathlib.Path(".").glob("[0-9][0-9]-*.body.html")):
     top = tpl[:head_end]
     top = re.sub(r"<title>.*?</title>", f"<title>{m['title']} — Arijit Roy</title>", top)
     top = re.sub(r'(<meta name="description" content=")[^"]*', lambda x: x.group(1)+m["desc"], top)
+    top = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda x: x.group(1)+m["title"].replace('"', "&quot;"), top)
+    top = re.sub(r'(<meta property="og:description" content=")[^"]*', lambda x: x.group(1)+m["desc"], top)
+    if m.get("image"):   # optional share picture for this post; the others keep the template's
+        top = re.sub(r'(<meta property="og:image" content=")[^"]*', lambda x: x.group(1)+m["image"], top)
     top = top.replace("/blog/hello.html", f"/blog/{slug}.html")
     body = b.read_text().strip()
     art = f'''<article class="prose" style="padding: 3.5rem 0">

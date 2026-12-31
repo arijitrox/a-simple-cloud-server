@@ -2,7 +2,9 @@
 import re, pathlib, email.utils, html
 B = pathlib.Path(__file__).resolve().parent.parent / "html" / "blog"
 items = re.findall(r"<item>\s*<title>(.*?)</title>\s*<link>https://arijitroy\.com/blog/(.*?)</link>.*?<pubDate>(.*?)</pubDate>", (B/"feed.xml").read_text(), re.S)
-posts = sorted(items, key=lambda x: email.utils.parsedate_to_datetime(x[2]))
+# the feed lists newest first; reversing it before the (stable) sort makes posts that share a day
+# follow each other in the same order as on the blog index
+posts = sorted(reversed(items), key=lambda x: email.utils.parsedate_to_datetime(x[2]))
 for i, (title, fn, _) in enumerate(posts):
     f = B / fn
     if not f.exists(): continue

@@ -12,6 +12,7 @@ write = "--write" in sys.argv; changed = 0
 for slug, m in meta.items():
     if slug not in bodies: continue
     body = re.sub(r'<figure class="flow">.*?</figure>', '> [!info] Flowchart on the live page (generated from drafts/*.body.html)', bodies[slug], flags=re.S)
+    body = re.sub(r'(<img\b[^>]*?\ssrc=")/', r'\1https://arijitroy.com/', body)   # pictures load from the live site inside Obsidian
     text = re.sub(r"\n{3,}", "\n\n", md(body, heading_style="ATX", bullets="-", code_language="").strip())
     t = m['title'].replace('"','\\"'); d = m['desc'].replace('"','\\"')
     note = f'---\ntitle: "{t}"\ndate: {m["date"]}\nkicker: {m["kicker"]}\ndescription: "{d}"\nurl: https://arijitroy.com/blog/{slug}.html\nslug: {slug}\nstatus: published\ntags: [blog]\n---\n\n# {m["title"]}\n\n{text}\n'

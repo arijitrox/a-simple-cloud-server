@@ -603,6 +603,20 @@ a.card:hover { border-color: var(--accent); transform: translateY(-3px); text-de
 .fl-a { stroke: var(--ink-faint); stroke-width: 1.5; }
 .fl-ah { fill: var(--ink-faint); }
 
+/* app posts: cover picture, a row of phone screenshots, the join button */
+.prose .post-cover { width: 100%; height: auto; margin: 0 0 1.75rem; border: 1px solid var(--line); }
+.prose figure.shots { margin: 2rem 0; }
+.shots-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+.prose .shots-row img { width: 100%; height: auto; margin: 0; border: 1px solid var(--line); }
+.prose figure.shots figcaption { text-align: center; font-size: 0.85rem; color: var(--ink-faint); margin-top: 0.6rem; }
+.prose .btn-row { margin: 1.5rem 0 0.6rem; }
+.prose .join-url { font-size: 0.85rem; color: var(--ink-faint); overflow-wrap: anywhere; }
+.prose h2[id] { scroll-margin-top: 6rem; }   /* a jump to a section stops below the sticky header */
+@media (max-width: 640px) {
+  .shots-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.4rem; }
+  .prose .shots-row img { flex: 0 0 62%; width: 62%; scroll-snap-align: center; }
+}
+
 /* ── Large displays (1440p / 4K): scale the whole rem-based layout ── */
 @media (min-width: 1800px) {
   html { font-size: calc(16px + (100vw - 1800px) * 0.0039); }   /* 2560 → ~19px, 3840 → ~24px */

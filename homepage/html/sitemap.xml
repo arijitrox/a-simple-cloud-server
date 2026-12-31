@@ -1,9 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://arijitroy.com/</loc><lastmod>2026-07-04</lastmod></url>
-  <url><loc>https://arijitroy.com/photography.html</loc><lastmod>2026-07-04</lastmod></url>
-  <url><loc>https://arijitroy.com/homelab.html</loc><lastmod>2026-07-04</lastmod></url>
-  <url><loc>https://arijitroy.com/blog/</loc><lastmod>2026-07-04</lastmod></url>
+  <url><loc>https://arijitroy.com/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://arijitroy.com/photography.html</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://arijitroy.com/homelab.html</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://arijitroy.com/voice-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/health-widget.html</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/world-time-board.html</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/voice-studio-android.html</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/ask-my-server.html</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/christmas-cleanup.html</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/lessons-roundup.html</loc><lastmod>2026-11-21</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/second-brain.html</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/restic-lock.html</loc><lastmod>2026-11-16</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/secret-leak.html</loc><lastmod>2026-11-11</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/mcp-homelab.html</loc><lastmod>2026-11-07</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/thermal-shutdown.html</loc><lastmod>2026-11-03</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/local-delegation.html</loc><lastmod>2026-10-31</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/silent-cron.html</loc><lastmod>2026-10-20</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/plex-jellyfin.html</loc><lastmod>2026-10-18</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/emergency-mode.html</loc><lastmod>2026-10-14</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/rocm-rdna2.html</loc><lastmod>2026-09-09</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/vllm-cpu.html</loc><lastmod>2026-09-02</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/long-context.html</loc><lastmod>2026-08-26</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/kv-cache.html</loc><lastmod>2026-08-19</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/photography-pipeline.html</loc><lastmod>2026-07-22</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/voice.html</loc><lastmod>2026-07-08</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/no-open-ports.html</loc><lastmod>2026-07-06</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/hardening.html</loc><lastmod>2026-07-05</lastmod></url>
   <url><loc>https://arijitroy.com/blog/hello.html</loc><lastmod>2026-07-04</lastmod></url>
-  <url><loc>https://arijitroy.com/voice-studio/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/openclaw.html</loc><lastmod>2026-06-20</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/secrets-twice.html</loc><lastmod>2026-06-16</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/going-public.html</loc><lastmod>2026-06-12</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/six-stacks.html</loc><lastmod>2026-05-02</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/auto-ingestor.html</loc><lastmod>2026-02-10</lastmod></url>
+  <url><loc>https://arijitroy.com/blog/day-one.html</loc><lastmod>2026-02-05</lastmod></url>
 </urlset>
