@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1020" />
   <meta name="description" content="Plain-English vocal range trainer with Sargam and Western note names, a background hum, guided workouts and a live pitch finder. Runs entirely in your browser." />
+  <link rel="canonical" href="https://arijitroy.com/voice-studio/" />
+  <meta property="og:title" content="Your Voice Studio — Indian &amp; Western Range Trainer" />
+  <meta property="og:description" content="Plain-English vocal range trainer with Sargam and Western note names, a background hum, guided workouts and a live pitch finder. Runs entirely in your browser." />
+  <meta property="og:image" content="https://arijitroy.com/voice-studio/icon-192.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://arijitroy.com/voice-studio/" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <title>Your Voice Studio — Indian &amp; Western Range Trainer</title>
   <style>
@@ -269,6 +276,63 @@
     .hold-bar { height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; display: none; }
     .hold-bar i { display: block; height: 100%; width: 0; background: #10b981; transition: width 0.06s linear; }
 
+    .fretboard { display: grid; grid-template-columns: 30px repeat(6, 1fr); gap: 4px; align-items: stretch; }
+    .fb-head { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-align: center; align-self: end; }
+    .fb-str { font-size: 0.85rem; font-weight: 800; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+    .fret {
+      min-height: 46px; border-radius: 10px; border: 1px dashed rgba(255,255,255,0.14); background: rgba(15,23,42,0.6);
+      color: #7c8aa0; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; padding: 0 2px;
+      user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    }
+    .fret.f0 { border-right: 4px solid #cbd5e1; border-radius: 10px 4px 4px 10px; }
+    .fret.in { background: var(--panel-alt); color: var(--text); border: 1px solid rgba(255,255,255,0.3); font-size: 0.84rem; font-weight: 800; }
+    .fret.in.f0 { border-right: 4px solid #cbd5e1; }
+    .fret.sa { background: rgba(16,185,129,0.25); border-color: #10b981; }
+    .fret.lit { background: var(--z-low); color: #1f1300; border-color: #fff; transform: scale(0.96); }
+    .fret.target { outline: 3px solid #fff; outline-offset: 1px; animation: pulse 1s ease-in-out infinite; }
+    .fret.done { background: #10b981; color: #04130d; }
+    .mode-seg { flex: none; }
+    .mode-seg .seg-btn.active { background: var(--accent); color: #061224; }
+    .title-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1 1 260px; }
+    .piano-wrap { overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+    .piano { position: relative; height: 176px; }
+    .pkey {
+      position: absolute; top: 0; width: 44px; height: 170px; border: 1px solid #475569; border-radius: 0 0 8px 8px;
+      background: #aeb9c9; color: #475569; font: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; padding: 0 0 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; line-height: 1.25;
+      user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    }
+    .pkey small { font-size: 0.64rem; font-weight: 600; }
+    .pkey.black { width: 32px; height: 104px; z-index: 1; background: #1e293b; color: #8fa0b8; font-size: 0.64rem; }
+    .pkey.black small { font-size: 0.6rem; }
+    .pkey.in { background: #f8fafc; color: #0b1020; }
+    .pkey.black.in { background: #334a78; color: #fff; }
+    .pkey.sa { background: #6ee7b7; }
+    .pkey.black.sa { background: #047857; }
+    .pkey.lit { background: var(--z-low); color: #1f1300; }
+    .pkey.target { box-shadow: inset 0 0 0 4px #0284c7; animation: pulse 1s ease-in-out infinite; }
+    .pkey.done { background: #10b981; color: #04130d; }
+    .chord-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+    .chord {
+      min-height: 62px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-alt); color: var(--text);
+      font: inherit; cursor: pointer; padding: 6px 8px; text-align: left; display: flex; flex-direction: column; gap: 1px;
+    }
+    .chord b { font-size: 1rem; }
+    .chord small { font-size: 0.7rem; color: var(--muted); line-height: 1.25; }
+    .chord.fit { border-color: #10b981; }
+    .chord.sel { background: rgba(234,179,8,0.2); border-color: var(--z-low); }
+    .chord.off { opacity: 0.55; border-style: dashed; }
+    .gtab {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; line-height: 1.35;
+      background: #080d1a; border: 1px solid var(--border); border-radius: 12px; padding: 10px; overflow-x: auto; white-space: pre; color: #e2e8f0;
+    }
+    .g-note { font-size: 0.86rem; color: #dbe3ee; }
+    .g-note b { color: var(--z-low); }
+    .tuner-strings { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .tuner-strings .btn { padding: 0; flex-direction: column; gap: 0; }
+    .tuner-strings .btn small { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+    .tuner-strings .btn.near { border-color: var(--z-low); background: rgba(234,179,8,0.18); }
+
     .card[data-page] { display: none; }
     .card[data-page].page-on { display: flex; }
     .tabbar {
@@ -277,11 +341,11 @@
       padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 6px) max(6px, env(safe-area-inset-left, 0px));
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     }
-    .tabbar-in { max-width: 880px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+    .tabbar-in { max-width: 880px; margin: 0 auto; display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
     .tab {
       position: relative; background: transparent; border: none; color: var(--muted); font: inherit; cursor: pointer;
       min-height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      font-size: 0.7rem; font-weight: 700; padding: 2px 0;
+      font-size: 0.66rem; font-weight: 700; padding: 2px 0;
     }
     .tab .ico { font-size: 1.25rem; line-height: 1; filter: grayscale(0.6); opacity: 0.8; }
     .tab.active { color: var(--text); background: rgba(56, 189, 248, 0.16); }
@@ -300,6 +364,9 @@
       .w-tab strong { font-size: 0.84rem; margin: 0; }
       .w-tab span { display: none; }
       .title-wrap h1 { font-size: 1.2rem; }
+      .title-wrap .wide { display: none; }
+      .mode-seg { margin: -4px 0; }
+      .mode-seg .seg-btn { padding: 0 11px; }
       .header { padding: 14px; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -309,8 +376,14 @@
   <div class="app">
     <header class="header">
       <div class="title-wrap">
-        <h1>Your Voice Studio</h1>
-        <p>Plain-English Indian (Sargam) &amp; Western range trainer</p>
+        <div>
+          <h1>Your Voice Studio</h1>
+          <p><span class="wide">Plain-English Indian (</span>Sargam<span class="wide">)</span> &amp; Western range trainer</p>
+        </div>
+        <div id="modeSeg" class="seg mode-seg" role="group" aria-label="Whose voice">
+          <button class="seg-btn" data-mode="arijit">Arijit</button>
+          <button class="seg-btn" data-mode="sonia">Sonia</button>
+        </div>
       </div>
       <div class="header-controls">
         <div class="sa-picker" role="group" aria-label="Choose Home Note (Sa)">
@@ -382,11 +455,90 @@
       </div>
     </section>
 
+    <!-- Guitar -->
+    <section class="card" data-page="guitar">
+      <div class="card-head">
+        <div>
+          <h2>Guitar &amp; Sargam</h2>
+          <p>Your open chords and the fretboard, relabelled in Sa Re Ga for your Home Note. Play what you sing.</p>
+        </div>
+      </div>
+      <div id="gRaagTabs" class="raag-tabs" role="group" aria-label="Choose a raag"></div>
+      <div class="raag-controls">
+        <span class="raag-sub">Chord shapes</span>
+        <div id="gFamSeg" class="seg" role="group" aria-label="Chord shape family"></div>
+      </div>
+      <div id="gCapo" class="g-note"></div>
+
+      <div class="raag-sub">Fretboard: where the notes are (tap to hear)</div>
+      <div id="fretboard" class="fretboard"></div>
+
+      <div class="raag-sub">Play a phrase</div>
+      <div id="gPhraseSeg" class="raag-tabs"></div>
+      <div id="gTab" class="gtab"></div>
+      <div class="raag-controls">
+        <button id="gListenBtn" class="btn">▶ Show me</button>
+        <button id="gCheckBtn" class="btn btn-primary">🎸 Check my playing</button>
+      </div>
+      <div id="gStatus" class="status-line" aria-live="polite"></div>
+
+      <div class="raag-sub">Your chords in this raag (tap to strum)</div>
+      <div id="gChordNote" class="g-note"></div>
+      <div id="chordGrid" class="chord-grid"></div>
+      <div class="raag-controls">
+        <button id="gLoopBtn" class="btn">🔁 Loop chord as backing</button>
+      </div>
+
+      <div class="raag-sub">Tuner (remove the capo to tune)</div>
+      <div id="tunerStrings" class="tuner-strings"></div>
+      <div class="mic-panel">
+        <div class="mic-readout">
+          <div><div id="tunNote" class="mic-note-big">--</div><div id="tunSub" class="mic-sub">Turn on the mic and pluck one string</div></div>
+          <button id="tunMicBtn" class="btn">Turn On Mic</button>
+        </div>
+        <div>
+          <div class="meter-track"><div class="meter-ok" style="left:44%;width:12%"></div><div class="meter-center"></div><div id="tunDot" class="meter-dot"></div></div>
+          <div class="meter-labels"><span>too low</span><span>in tune</span><span>too high</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Piano (Sonia mode; takes the Guitar page's place) -->
+    <section class="card" data-page="piano">
+      <div class="card-head">
+        <div>
+          <h2>Piano &amp; Sargam</h2>
+          <p>The keyboard and simple chords, relabelled in Sa Re Ga for your Home Note. Play what you sing.</p>
+        </div>
+      </div>
+      <div id="pRaagTabs" class="raag-tabs" role="group" aria-label="Choose a raag"></div>
+      <div id="pHome" class="g-note"></div>
+
+      <div class="raag-sub">Keyboard: where the notes are (tap to hear, swipe for more)</div>
+      <div id="pianoWrap" class="piano-wrap"><div id="keyboard" class="piano"></div></div>
+
+      <div class="raag-sub">Play a phrase</div>
+      <div id="pPhraseSeg" class="raag-tabs"></div>
+      <div id="pNotes" class="gtab"></div>
+      <div class="raag-controls">
+        <button id="pListenBtn" class="btn">▶ Show me</button>
+        <button id="pCheckBtn" class="btn btn-primary">🎹 Check my playing</button>
+      </div>
+      <div id="pStatus" class="status-line" aria-live="polite"></div>
+
+      <div class="raag-sub">Your chords in this raag (tap to play)</div>
+      <div id="pChordNote" class="g-note"></div>
+      <div id="pChordGrid" class="chord-grid"></div>
+      <div class="raag-controls">
+        <button id="pLoopBtn" class="btn">🔁 Loop chord as backing</button>
+      </div>
+    </section>
+
     <!-- 3. Voice map -->
     <section class="card" data-page="notes">
       <div class="card-head">
         <div>
-          <h2>5-Zone Voice Map (D2 – C5)</h2>
+          <h2>5-Zone Voice Map (<span data-range="38 – 72"></span>)</h2>
           <p>Tap a zone card to jump to it. Press and hold any note to hear it and read how it should feel.</p>
         </div>
         <div class="filter-toggle" role="group" aria-label="Which notes to show">
@@ -423,11 +575,11 @@
         </button>
         <button class="w-tab" data-workout="shift">
           <strong>Smooth Gear-Shift</strong>
-          <span>5-note climbs across A3–G4 on Lip Bubbles, “Gee” and “Nay”.</span>
+          <span>5-note climbs across <span data-range="57–67"></span> on Lip Bubbles, “Gee” and “Nay”.</span>
         </button>
         <button class="w-tab" data-workout="owl">
           <strong>The Owl Glide</strong>
-          <span>Soft top-down slides (G4 → G3, A4 → A3) on “Hoo” and “Wee”.</span>
+          <span>Soft top-down slides (<span data-range="67 → 55, 69 → 57"></span>) on “Hoo” and “Wee”.</span>
         </button>
       </div>
       <div class="canvas-box"><canvas id="workoutCanvas" aria-label="Pitch guide track"></canvas></div>
@@ -483,7 +635,7 @@
         <details class="dec-item"><summary><span>Low Warmth <small>· kharaj, low chest</small></span></summary>
           <p>The clear, warm notes below your speaking pitch, sung with easy breath and stopped before they turn into a creaky rattle.</p></details>
         <details class="dec-item"><summary><span>Gear-Shift <small>· mixed voice, bridge</small></span></summary>
-          <p>The stretch around C4–G4 where you blend your full low voice with a lighter high one, so high tunes sound full without shouting.</p></details>
+          <p>The stretch around <span data-range="60–67"></span> where you blend your full low voice with a lighter high one, so high tunes sound full without shouting.</p></details>
         <details class="dec-item"><summary><span>Soft Float <small>· head voice, falsetto</small></span></summary>
           <p>The light, airy top of your voice that should feel like it floats out of the top of your head with no squeeze in the throat.</p></details>
       </div>
@@ -495,7 +647,8 @@
     <div class="tabbar-in" id="tabbar">
       <button class="tab" data-go="hum"><span class="ico">🎶</span>Hum</button>
       <button class="tab" data-go="raags"><span class="ico">🪔</span>Raags</button>
-      <button class="tab" data-go="notes"><span class="ico">🎹</span>Notes</button>
+      <button class="tab" data-go="guitar" id="instTab"><span class="ico">🎸</span>Guitar</button>
+      <button class="tab" data-go="notes"><span class="ico" id="notesIco">🎹</span>Notes</button>
       <button class="tab" data-go="workout"><span class="ico">🌀</span>Workout</button>
       <button class="tab" data-go="mic"><span class="ico">🎤</span>Mic</button>
       <button class="tab" data-go="words"><span class="ico">📖</span>Words</button>
@@ -508,7 +661,16 @@
   const $ = (id) => document.getElementById(id);
 
   /* ---------- Music model ---------- */
-  const LOW = 38, HIGH = 72; // D2..C5
+  // Two singers share everything below. `shift` moves the whole trainer (Home Notes, zones, workouts, mic range)
+  // by that many semitones from Arijit's numbers; each singer keeps their own Home Note, raag and streak.
+  const MODES = {
+    arijit: { shift: 0, instrument: 'guitar', store: 'voiceStudio.' },
+    sonia: { shift: 12, instrument: 'piano', store: 'voiceStudio.sonia.' },
+  };
+  const MODE_KEY = 'voiceStudio.mode';
+  let mode = MODES.arijit;
+  const load = (k) => { try { return localStorage.getItem(mode.store + k); } catch (e) { return null; } };
+  const store = (k, v) => { try { localStorage.setItem(mode.store + k, v); } catch (e) {} };
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const SWARA = ['Sa', 'Re♭', 'Re', 'Ga♭', 'Ga', 'Ma', 'Ma♯', 'Pa', 'Dha♭', 'Dha', 'Ni♭', 'Ni'];
   const SWARA_LONG = ['Sa', 'Komal Re', 'Re', 'Komal Ga', 'Ga', 'Ma', 'Tivra Ma', 'Pa', 'Komal Dha', 'Dha', 'Komal Ni', 'Ni'];
@@ -526,14 +688,14 @@
     { id: 5, name: 'Soft Float', lo: 68, hi: 72, color: '#c084fc', short: 'Light, relaxed top',
       tip: 'Light and airy, like a soft owl “hoo”. It should float out of the top of your head with zero throat squeeze.' },
   ];
-  const SA_KEY = 'voiceStudio.sa';
-  let sa = 48;
-  try { const s = parseInt(localStorage.getItem(SA_KEY), 10); if ([47, 48, 49, 50].includes(s)) sa = s; } catch (e) {}
+  ZONES.forEach((z) => { z.lo0 = z.lo; z.hi0 = z.hi; });   // zones as written are Arijit's; setMode shifts lo/hi
+  const SA_CHOICES = [47, 48, 49, 50];                     // likewise
+  let sa = 48;                                             // set by setMode at boot
 
   const freqOf = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
   const nameOf = (m) => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
-  const zoneOf = (m) => ZONES.find((z) => m >= z.lo && m <= z.hi) || (m < LOW ? ZONES[0] : ZONES[4]);
+  const zoneOf = (m) => ZONES.find((z) => m >= z.lo && m <= z.hi) || (m < ZONES[0].lo ? ZONES[0] : ZONES[4]);
   const rel = (m) => (((m - sa) % 12) + 12) % 12;
   const octName = (m) => {
     const o = Math.floor((m - sa) / 12);
@@ -622,7 +784,7 @@
       } else if (!want && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
     } catch (e) { wakeLock = null; }
   }
-  const LIVE_PAGE = { drone: 'hum', scale: 'hum', raag: 'raags', workout: 'workout', mic: 'mic' };
+  const LIVE_PAGE = { drone: 'hum', scale: 'hum', raag: 'raags', guitar: 'guitar', piano: 'piano', workout: 'workout', mic: 'mic' };
   function setActive(key, on) {
     if (on) active.add(key); else active.delete(key); syncWake();
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('live', [...active].some((k) => LIVE_PAGE[k] === t.dataset.go)));
@@ -847,7 +1009,7 @@
     if (id === 'shift') {
       const cues = ['Lip Bubbles (brrr), cheeks loose', 'Lip Bubbles (brrr), cheeks loose', '“Gee-gee-gee”, light and bouncy', '“Gee-gee-gee”, light and bouncy',
         '“Gee-gee-gee”, light and bouncy', 'Bratty “Nay-nay-nay”, no shouting', 'Bratty “Nay-nay-nay”, no shouting'];
-      [57, 58, 59, 60, 59, 58, 57].forEach((root, k) => {
+      [57, 58, 59, 60, 59, 58, 57].map((m) => m + mode.shift).forEach((root, k) => {
         const pat = [0, 2, 4, 5, 7, 5, 4, 2, 0];
         pat.forEach((o, i) => add('hold', i === pat.length - 1 ? 0.9 : 0.5, root + o, null,
           cues[k] + ' · ' + nameOf(root) + ' → ' + nameOf(root + 7), i === 0, i === pat.length - 1));
@@ -855,7 +1017,7 @@
       });
       return { segs, total: t, ready: 'Ready: Smooth Gear-Shift. Keep it light as you climb.' };
     }
-    [[67, 'Hoo'], [67, 'Hoo'], [69, 'Wee'], [69, 'Wee']].forEach(([top, syl]) => {
+    [[67, 'Hoo'], [67, 'Hoo'], [69, 'Wee'], [69, 'Wee']].map(([m, s]) => [m + mode.shift, s]).forEach(([top, syl]) => {
       const cue = 'Soft “' + syl + '” like an owl: start high and slide down · ' + nameOf(top) + ' → ' + nameOf(top - 12);
       add('hold', 0.9, top, null, cue, true, false);
       add('glide', 2.6, top, top - 12, cue, false, false);
@@ -1028,7 +1190,8 @@
   let mic = null;
   const micBtn = $('micBtn'), micNote = $('micNote'), micSub = $('micSub'), micPill = $('micZonePill'),
     meterDot = $('meterDot'), micCoach = $('micCoach'), micWarn = $('micWarn');
-  const FMIN = 65, FMAX = 600, W = 4096;   // ~85 ms of voice per reading
+  let FMIN = 65, FMAX = 600;               // set by setMode
+  const W = 4096;   // ~85 ms of voice per reading
   let yinBuf = null;
   function detectPitch(buf, sr) {
     let sum = 0;
@@ -1078,6 +1241,7 @@
     source.connect(an);                                         // analysis only: never routed to the speaker
     mic = { stream, source, an, buf: new Float32Array(8192), hist: [], avg: null, far: 0, shown: null, lastUi: 0, okState: false, lastM: null, noisy: 0, fry: 0, quiet: 0 };
     micBtn.textContent = 'Turn Off Live Mic'; micBtn.classList.add('btn-active');
+    $('tunMicBtn').textContent = 'Turn Off Mic'; $('tunMicBtn').classList.add('btn-active');
     micSub.textContent = 'Listening… sing one steady note';
     setActive('mic', true);
     mic.timer = setInterval(micTick, 60);
@@ -1091,6 +1255,9 @@
     mic = null; micTrail.length = 0;
     if (raagRun && raagRun.mode === 'sing') stopRaag('Mic turned off.');
     micBtn.textContent = 'Turn On Live Mic'; micBtn.classList.remove('btn-active');
+    $('tunMicBtn').textContent = 'Turn On Mic'; $('tunMicBtn').classList.remove('btn-active');
+    if (gRun && gRun.mode === 'check') stopGuitar('Mic turned off.');
+    if (pRun && pRun.mode === 'check') stopPiano('Mic turned off.');
     micNote.textContent = '--'; micNote.style.color = ''; micSub.textContent = 'Microphone off';
     micPill.textContent = 'Waiting for voice…'; micPill.style.background = ''; micPill.style.color = '';
     meterDot.style.left = '50%'; meterDot.style.background = '#64748b';
@@ -1116,8 +1283,10 @@
       const mf = mic.avg;
       mic.lastM = mf;
       micTrail.push({ t: performance.now() / 1000, m: mf });
-      raagHear(median(mic.hist.slice(-3)));   // quicker reading for note-by-note checks
-      mic.fry = freqOf(med) < 82.4 ? mic.fry + 1 : Math.max(0, mic.fry - 1);
+      raagHear(median(mic.hist.slice(-3)));
+      guitarHear(mf, median(mic.hist.slice(-3)));   // quicker reading for note-by-note checks
+      pianoHear(median(mic.hist.slice(-3)));
+      mic.fry = freqOf(med) < freqOf(40 + mode.shift) ? mic.fry + 1 : Math.max(0, mic.fry - 1);
       // The note name only changes once the voice has clearly settled on the next note.
       if (mic.shown == null || Math.abs(mf - mic.shown) > 0.65) mic.shown = Math.round(mf);
       const m = mic.shown, cents = Math.max(-60, Math.min(60, (mf - m) * 100)), z = zoneOf(m);
@@ -1136,7 +1305,7 @@
     } else if (r.rms >= 0.012) {
       // Sound without a steady pitch. Right after a very low note, that is the rattle of vocal fry.
       mic.noisy++;
-      if (mic.lastM != null && mic.lastM < 45.5 && mic.noisy >= 3) mic.fry = Math.min(12, mic.fry + 1);
+      if (mic.lastM != null && mic.lastM < 45.5 + mode.shift && mic.noisy >= 3) mic.fry = Math.min(12, mic.fry + 1);
       if (mic.noisy > 8) { mic.hist.length = 0; mic.avg = null; mic.shown = null; micCoach.textContent = 'Hold one steady note'; micCoach.style.color = ''; }
     } else {
       mic.quiet++; mic.noisy = 0; mic.fry = Math.max(0, mic.fry - 1);
@@ -1181,7 +1350,6 @@
   const raagTabs = $('raagTabs'), raagPad = $('raagPad'), phraseList = $('phraseList'), raagStatus = $('raagStatus'),
     raagListenBtn = $('raagListenBtn'), raagSingBtn = $('raagSingBtn'), holdBar = $('holdBar');
   let raag = RAAGS[0], phraseIdx = 2, tempo = 0.75, raagRun = null; // raagRun: {mode, timer, voice, practice}
-  try { const r = RAAGS.find((x) => x.id === localStorage.getItem('voiceStudio.raag')); if (r) { raag = r; } } catch (e) {}
   bindPad(raagPad);
   const raagPhrases = () => [['Aaroh (going up)', raag.aaroh], ['Avroh (coming down)', raag.avroh]]
     .concat(raag.phrases.map((p, i) => ['Signature phrase ' + (i + 1), p[1]]));
@@ -1222,6 +1390,7 @@
       phraseList.appendChild(row);
     });
     $('raagSummary').style.display = 'none'; showStreak();
+    renderGuitar(); renderPiano();
     raagStatus.textContent = 'Selected: ' + raagPhrases()[phraseIdx][0] + '. Press Listen, or Sing it back to have the mic check each note.';
   }
   const chipAt = (k) => phraseList.querySelector('.phrase-row[data-idx="' + phraseIdx + '"] .sw-chip[data-k="' + k + '"]');
@@ -1334,7 +1503,7 @@
   const raagDailyBtn = $('raagDailyBtn'), raagLive = $('raagLive'), raagWant = $('raagWant'), raagYou = $('raagYou'), raagSummary = $('raagSummary');
   const DAILY_ORDER = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]; // every phrase twice
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  function readStreak() { try { return JSON.parse(localStorage.getItem('voiceStudio.days')) || {}; } catch (e) { return {}; } }
+  function readStreak() { try { return JSON.parse(load('days')) || {}; } catch (e) { return {}; } }
   function showStreak() {
     const s = readStreak();
     $('raagStreak').textContent = s.last === today()
@@ -1344,7 +1513,7 @@
     const s = readStreak(); if (s.last === today()) return;
     const y = new Date(); y.setDate(y.getDate() - 1);
     const yKey = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
-    try { localStorage.setItem('voiceStudio.days', JSON.stringify({ last: today(), streak: s.last === yKey ? (s.streak || 0) + 1 : 1 })); } catch (e) {}
+    store('days', JSON.stringify({ last: today(), streak: s.last === yKey ? (s.streak || 0) + 1 : 1 }));
     showStreak();
   }
   function selectPhrase(i) {
@@ -1456,12 +1625,15 @@
     run.timer = setTimeout(() => dailyNext(run, 0), 4000);
   }
 
-  raagTabs.addEventListener('click', (e) => {
-    const b = e.target.closest('.raag-tab'); if (!b) return;
+  function chooseRaag(e) {
+    const b = e.target.closest('.raag-tab[data-raag]'); if (!b) return;
     raag = RAAGS.find((r) => r.id === b.dataset.raag); phraseIdx = 2;
-    try { localStorage.setItem('voiceStudio.raag', raag.id); } catch (err) {}
+    store('raag', raag.id);
     renderRaag();
-  });
+  }
+  raagTabs.addEventListener('click', chooseRaag);
+  $('gRaagTabs').addEventListener('click', chooseRaag);
+  $('pRaagTabs').addEventListener('click', chooseRaag);
   phraseList.addEventListener('click', (e) => {
     const row = e.target.closest('.phrase-row'); if (!row) return;
     const chip = e.target.closest('.sw-chip');
@@ -1475,10 +1647,423 @@
       const v = startVoice(+chip.dataset.midi, 0.3); setTimeout(() => v.stop(), 700);
     }
   });
-  document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg-btn[data-tempo]').forEach((b) => b.addEventListener('click', () => {
     tempo = +b.dataset.tempo;
-    document.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.seg-btn[data-tempo]').forEach((x) => x.classList.toggle('active', x === b));
   }));
+
+  /* ---------- Guitar ---------- */
+  const OPEN = [40, 45, 50, 55, 59, 64];                 // E2 A2 D3 G3 B3 E4, low string first
+  const STR = ['E', 'A', 'D', 'G', 'B', 'e'];
+  // Open shapes, frets from the low E string up; -1 = string not played.
+  const SHAPES = [
+    ['C', [-1, 3, 2, 0, 1, 0]], ['Cadd9', [-1, 3, 2, 0, 3, 0]], ['Cmaj7', [-1, 3, 2, 0, 0, 0]],
+    ['G', [3, 2, 0, 0, 0, 3]], ['G7', [3, 2, 0, 0, 0, 1]],
+    ['D', [-1, -1, 0, 2, 3, 2]], ['Dm', [-1, -1, 0, 2, 3, 1]], ['D7', [-1, -1, 0, 2, 1, 2]], ['Dsus4', [-1, -1, 0, 2, 3, 3]], ['Dsus2', [-1, -1, 0, 2, 3, 0]],
+    ['Am', [-1, 0, 2, 2, 1, 0]], ['A', [-1, 0, 2, 2, 2, 0]], ['Am7', [-1, 0, 2, 0, 1, 0]], ['A7', [-1, 0, 2, 0, 2, 0]], ['Asus2', [-1, 0, 2, 2, 0, 0]], ['Asus4', [-1, 0, 2, 2, 3, 0]],
+    ['Em', [0, 2, 2, 0, 0, 0]], ['E', [0, 2, 2, 1, 0, 0]], ['Em7', [0, 2, 2, 0, 3, 0]], ['E7', [0, 2, 0, 1, 0, 0]],
+    ['Fmaj7', [-1, -1, 3, 2, 1, 0]], ['F', [1, 3, 3, 2, 1, 1]], ['B7', [-1, 2, 1, 2, 0, 2]], ['Bm', [-1, 2, 4, 4, 3, 2]],
+  ];
+  const FAMS = { C: 0, G: 7, D: 2, A: 9, E: 4 };          // shape family -> pitch class of its home chord
+  let gFam = 'C', gFamAuto = true, gPhraseIdx = 2, gRun = null, gChord = null;
+  const capoOf = (fam) => (((sa - FAMS[fam]) % 12) + 12) % 12;
+  const gCapo = () => capoOf(gFam);
+  const ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+  const gStatus = $('gStatus'), fretboard = $('fretboard'), chordGrid = $('chordGrid');
+  const raagSet = () => new Set(raag.aaroh.concat(raag.avroh).map((o) => ((o % 12) + 12) % 12));
+
+  // Plucked-string tone: bright attack that mellows and dies away.
+  function pluck(midi, when, level) {
+    const a = audio(), t = when || a.currentTime, f = freqOf(midi), pk = level || 0.28;
+    const g = a.createGain(), lp = a.createBiquadFilter(), o = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain();
+    lp.type = 'lowpass'; lp.Q.value = 1;
+    lp.frequency.setValueAtTime(Math.min(6000, f * 10), t); lp.frequency.exponentialRampToValueAtTime(Math.max(500, f * 2.2), t + 0.5);
+    o.type = 'sawtooth'; o.frequency.value = f; o2.type = 'triangle'; o2.frequency.value = f * 2.003; g2.gain.value = 0.25;
+    o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(master);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(pk * 0.35, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0008, t + 1.8);
+    o.start(t); o2.start(t); o.stop(t + 1.9); o2.stop(t + 1.9);
+  }
+  function strum(frets, level) {
+    let t = audio().currentTime + 0.02;
+    frets.forEach((f, i) => { if (f >= 0) { pluck(OPEN[i] + gCapo() + f, t, level || 0.15); t += 0.03; } });
+  }
+  // Where to play a note in the open position (frets 0-5 above the capo). Falls back to another octave if out of reach.
+  function posOf(n) {
+    for (const shift of [0, 12, -12]) {
+      let best = null;
+      for (let s = 0; s < 6; s++) { const f = n + shift - OPEN[s] - gCapo(); if (f >= 0 && f <= 5 && (!best || f < best.f)) best = { s, f, shift }; }
+      if (best) return best;
+    }
+    return null;
+  }
+  const posText = (p) => ord(6 - p.s) + ' string (' + STR[p.s] + '), ' + (p.f === 0 ? (gCapo() ? 'at the capo' : 'open') : 'fret ' + p.f);
+  const cellAt = (p) => fretboard.querySelector('.fret[data-s="' + p.s + '"][data-f="' + p.f + '"]');
+  const gPhrases = () => [['Up', raag.aaroh], ['Down', raag.avroh]].concat(raag.phrases.map((x, i) => ['Phrase ' + (i + 1), x[1]]));
+  function chordInfo(name, frets) {
+    const tones = []; let bass = null;
+    frets.forEach((f, i) => { if (f < 0) return; const r = rel(OPEN[i] + gCapo() + f); if (bass == null) bass = r; if (!tones.includes(r)) tones.push(r); });
+    const m = name.match(/^([A-G])(.*)$/), rootPc = (NAMES.indexOf(m[1]) + gCapo()) % 12;
+    return { tones, bass, sounds: NAMES[rootPc] + m[2] };
+  }
+
+  function stopGuitar(msg) {
+    if (!gRun) return;
+    clearTimeout(gRun.timer); gRun = null;
+    fretboard.querySelectorAll('.fret').forEach((c) => c.classList.remove('lit', 'target', 'done'));
+    $('gListenBtn').textContent = '▶ Show me'; $('gListenBtn').classList.remove('btn-active');
+    $('gCheckBtn').textContent = '🎸 Check my playing'; $('gCheckBtn').classList.remove('btn-active');
+    $('gLoopBtn').textContent = '🔁 Loop chord as backing'; $('gLoopBtn').classList.remove('btn-active');
+    if (msg) gStatus.textContent = msg;
+    setActive('guitar', false);
+  }
+  function beginGuitar(mode, btn) {
+    stopScale(); stopWorkout(); stopRaag(); stopGuitar();
+    gRun = { mode, timer: 0 }; btn.textContent = 'Stop'; btn.classList.add('btn-active'); setActive('guitar', true);
+    return gRun;
+  }
+
+  function renderGuitar() {
+    stopGuitar();
+    if (gFamAuto) gFam = capoOf('C') <= capoOf('G') ? 'C' : 'G';
+    const capo = gCapo(), set = raagSet();
+    // raag + family pickers
+    const rt = $('gRaagTabs'); rt.innerHTML = '';
+    RAAGS.forEach((r) => {
+      const b = document.createElement('button'); b.className = 'raag-tab' + (r === raag ? ' active' : ''); b.dataset.raag = r.id; b.textContent = r.name; rt.appendChild(b);
+    });
+    const fs = $('gFamSeg'); fs.innerHTML = '';
+    Object.keys(FAMS).filter((f) => capoOf(f) <= 5 || f === gFam).forEach((f) => {
+      const b = document.createElement('button'); b.className = 'seg-btn' + (f === gFam ? ' active' : ''); b.dataset.fam = f;
+      b.textContent = f + (capoOf(f) ? ' · capo ' + capoOf(f) : ''); fs.appendChild(b);
+    });
+    $('gCapo').innerHTML = (capo ? '<b>Capo on fret ' + capo + '.</b> ' : '<b>No capo.</b> ') + 'Your ' + gFam + ' chord shape now sounds as ' + nameOf(sa).replace(/\d/, '') +
+      ', which is your Sa. Fret numbers below count from the ' + (capo ? 'capo' : 'nut') + '.';
+    // fretboard: high e on top like tab, frets 0-5
+    let h = '<span></span>';
+    for (let f = 0; f <= 5; f++) h += '<span class="fb-head">' + (f === 0 ? (capo ? 'capo' : 'open') : f) + '</span>';
+    for (let s = 5; s >= 0; s--) {
+      h += '<span class="fb-str">' + STR[s] + '</span>';
+      for (let f = 0; f <= 5; f++) {
+        const m = OPEN[s] + capo + f, r = rel(m);
+        h += '<button class="fret' + (f === 0 ? ' f0' : '') + (set.has(r) ? ' in' : '') + (r === 0 ? ' sa' : '') + '" data-s="' + s + '" data-f="' + f + '" data-midi="' + m +
+          '" aria-label="' + swaraLong(m) + ', ' + nameOf(m) + '">' + SWARA[r] + '</button>';
+      }
+    }
+    fretboard.innerHTML = h;
+    // phrase picker + tab
+    const ps = $('gPhraseSeg'); ps.innerHTML = '';
+    gPhrases().forEach((x, i) => {
+      const b = document.createElement('button'); b.className = 'raag-tab' + (i === gPhraseIdx ? ' active' : ''); b.dataset.gp = i; b.textContent = x[0]; ps.appendChild(b);
+    });
+    renderTab();
+    // chords
+    const fits = [], rest = [];
+    SHAPES.forEach(([name, frets]) => {
+      const c = chordInfo(name, frets), clash = c.tones.filter((t) => !set.has(t));
+      (clash.length ? rest : fits).push({ name, frets, c, clash });
+    });
+    fits.sort((a, b) => (a.c.bass === 0 ? -1 : 0) - (b.c.bass === 0 ? -1 : 0));
+    if (!gChord || !SHAPES.some((x) => x[0] === gChord)) gChord = gFam;
+    if (!fits.some((x) => x.name === gChord)) gChord = fits.length ? fits[0].name : gFam;
+    chordGrid.innerHTML = fits.concat(rest).map((x) =>
+      '<button class="chord ' + (x.clash.length ? 'off' : 'fit') + (x.name === gChord ? ' sel' : '') + '" data-chord="' + x.name + '"><b>' + x.name +
+      (capo ? ' <small>= ' + x.c.sounds + '</small>' : '') + '</b><small>' + x.c.tones.map((t) => SWARA[t]).join(' ') + '</small><small>' +
+      (x.clash.length ? 'clashes: ' + x.clash.map((t) => SWARA[t]).join(', ') : x.c.bass === 0 ? 'home chord (on Sa)' : 'fits · built on ' + SWARA[x.c.bass]) + '</small></button>').join('');
+    $('gChordNote').innerHTML = '<b>' + fits.length + ' of your shapes fit Raag ' + raag.name + '</b> (every note in the chord belongs to the raag). ' +
+      'The dashed ones contain a note the raag does not use. Raags are about melody, so treat chords as gentle colour under your voice, not rules.';
+    gStatus.textContent = 'Tap a fret to hear it, or press Show me to see the phrase played.';
+  }
+  function renderTab() {
+    const notes = gPhrases()[gPhraseIdx][1], W = 5, pad = (x) => (x + '     ').slice(0, W);
+    let top = '  ';
+    const rows = [5, 4, 3, 2, 1, 0].map((s) => STR[s] + '|');
+    let moved = false;
+    notes.forEach((off) => {
+      if (off == null) { top += '  '; rows.forEach((_, i) => { rows[i] += '| '; }); return; }
+      const p = posOf(sa + off); if (p && p.shift) moved = true;
+      top += pad(SWARA[rel(sa + off)]);
+      rows.forEach((_, i) => { const s = 5 - i; rows[i] += p && p.s === s ? (p.f + '----').slice(0, W) : '-----'; });
+    });
+    $('gTab').textContent = top + '\n' + rows.join('\n') + (moved ? '\n(some notes moved an octave to stay in open position)' : '');
+  }
+  $('gFamSeg').addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (!b) return; gFam = b.dataset.fam; gFamAuto = false; renderGuitar(); });
+  $('gPhraseSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-gp]'); if (!b) return; gPhraseIdx = +b.dataset.gp; renderGuitar(); });
+  fretboard.addEventListener('click', (e) => {
+    const c = e.target.closest('.fret'); if (!c) return;
+    const m = +c.dataset.midi; pluck(m);
+    c.classList.add('lit'); setTimeout(() => c.classList.remove('lit'), 350);
+    if (!gRun) gStatus.textContent = swaraLong(m) + ' · ' + nameOf(m) + ' · ' + posText({ s: +c.dataset.s, f: +c.dataset.f }) +
+      (raagSet().has(rel(m)) ? '' : ' · not used in Raag ' + raag.name);
+  });
+  chordGrid.addEventListener('click', (e) => {
+    const b = e.target.closest('.chord'); if (!b) return;
+    gChord = b.dataset.chord; chordGrid.querySelectorAll('.chord').forEach((x) => x.classList.toggle('sel', x === b));
+    strum(SHAPES.find((x) => x[0] === gChord)[1], 0.17);
+  });
+  $('gLoopBtn').addEventListener('click', () => {
+    audio();
+    if (gRun) { stopGuitar(); return; }
+    const run = beginGuitar('loop', $('gLoopBtn'));
+    const tick = () => {
+      if (gRun !== run) return;
+      strum(SHAPES.find((x) => x[0] === gChord)[1], 0.11);
+      run.timer = setTimeout(tick, 2600);
+    };
+    gStatus.textContent = 'Looping ' + gChord + ' softly. Sing the raag over it; tap another chord to change.';
+    tick();
+  });
+  $('gListenBtn').addEventListener('click', () => {
+    audio();
+    if (gRun) { stopGuitar('Stopped.'); return; }
+    const run = beginGuitar('listen', $('gListenBtn')), notes = gPhrases()[gPhraseIdx][1]; let k = 0;
+    const step = () => {
+      if (gRun !== run) return;
+      fretboard.querySelectorAll('.fret.lit').forEach((c) => c.classList.remove('lit'));
+      if (k >= notes.length) { stopGuitar('Your turn: press Check my playing and play it on the guitar.'); return; }
+      const off = notes[k++];
+      if (off == null) { run.timer = setTimeout(step, 450); return; }
+      const p = posOf(sa + off);
+      if (p) { pluck(sa + off + p.shift); const c = cellAt(p); if (c) c.classList.add('lit'); gStatus.textContent = '♪ ' + SWARA_LONG[rel(sa + off)] + ': ' + posText(p); }
+      run.timer = setTimeout(step, 800);
+    };
+    step();
+  });
+  $('gCheckBtn').addEventListener('click', async () => {
+    audio();
+    if (gRun) { stopGuitar('Stopped.'); return; }
+    const run = beginGuitar('check', $('gCheckBtn'));
+    gStatus.textContent = 'Opening the microphone…';
+    if (!mic) await startMic();
+    if (gRun !== run) return;
+    if (!mic) { stopGuitar('The mic is needed to check your playing.'); return; }
+    run.notes = gPhrases()[gPhraseIdx][1].filter((o) => o != null); run.pos = 0; run.good = 0; run.quietUntil = 0;
+    gTarget(run);
+  });
+  function gTarget(run) {
+    fretboard.querySelectorAll('.fret.target').forEach((c) => c.classList.remove('target'));
+    const off = run.notes[run.pos], p = posOf(sa + off), c = p && cellAt(p);
+    if (c) c.classList.add('target');
+    gStatus.textContent = 'Play ' + SWARA_LONG[rel(sa + off)] + ' (' + (run.pos + 1) + ' of ' + run.notes.length + '): ' + (p ? posText(p) : '');
+  }
+  $('tunMicBtn').addEventListener('click', () => (mic ? stopMic() : startMic()));
+  const tunerStrings = $('tunerStrings');
+  tunerStrings.innerHTML = OPEN.map((m, i) => '<button class="btn" data-midi="' + m + '">' + STR[i] + '<small>' + nameOf(m) + '</small></button>').join('');
+  tunerStrings.addEventListener('click', (e) => { const b = e.target.closest('.btn'); if (b) pluck(+b.dataset.midi, 0, 0.3); });
+  let tunLast = 0;
+  // Called from the mic loop: avg = smoothed pitch (tuner), quick = fast reading (note checks).
+  function guitarHear(avg, quick) {
+    if (page !== 'guitar') return;
+    if (gRun && gRun.mode === 'check' && performance.now() >= gRun.quietUntil) {
+      const run = gRun, off = run.notes[run.pos];
+      if (Math.abs(pcDiff(quick, off)) <= 0.5) run.good++; else run.good = Math.max(0, run.good - 1);
+      if (run.good >= 3) {
+        const p = posOf(sa + off), c = p && cellAt(p);
+        if (c) { c.classList.remove('target'); c.classList.add('done'); setTimeout(() => c.classList.remove('done'), 600); }
+        run.pos++; run.good = 0; run.quietUntil = performance.now() + (run.notes[run.pos] === off ? 450 : 150);
+        if (run.pos >= run.notes.length) stopGuitar('✓ Whole phrase played right. Now sing it while you play it.');
+        else gTarget(run);
+      }
+    }
+    // tuner: nearest open string
+    let s = 0; OPEN.forEach((m, i) => { if (Math.abs(avg - m) < Math.abs(avg - OPEN[s])) s = i; });
+    const cents = (avg - OPEN[s]) * 100; if (Math.abs(cents) > 250) return;
+    $('tunDot').style.left = Math.max(2, Math.min(98, 50 + Math.max(-50, Math.min(50, cents)))) + '%';
+    const now = performance.now(); if (now - tunLast < 250) return; tunLast = now;
+    const ok = Math.abs(cents) <= 6;
+    $('tunDot').style.background = ok ? '#10b981' : '#f59e0b';
+    $('tunNote').textContent = STR[s] + ' string'; $('tunNote').style.color = ok ? '#34d399' : '';
+    $('tunSub').textContent = ok ? 'In tune ✓' : (cents < 0 ? 'Too low: tighten ↑ ' : 'Too high: loosen ↓ ') + Math.abs(Math.round(cents)) + ' cents';
+    tunerStrings.querySelectorAll('.btn').forEach((b, i) => b.classList.toggle('near', i === s));
+  }
+
+  /* ---------- Piano ---------- */
+  const PLAIN = [['', [0, 4, 7]], ['m', [0, 3, 7]]];
+  const QUALS = PLAIN.concat([['sus2', [0, 2, 7]], ['sus4', [0, 5, 7]], ['maj7', [0, 4, 7, 11]], ['m7', [0, 3, 7, 10]], ['7', [0, 4, 7, 10]]]);
+  const isBlack = (m) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+  const keyboard = $('keyboard'), pianoWrap = $('pianoWrap'), pStatus = $('pStatus'), pChordGrid = $('pChordGrid');
+  let pRun = null, pPhraseIdx = 2, pChord = null, pChords = [];
+
+  // Struck-string tone: partials slightly sharp of whole multiples, the higher ones dying away sooner.
+  const PARTIALS = [[1, 1, 0.9], [2, 0.45, 0.6], [3, 0.24, 0.42], [4, 0.12, 0.3], [5, 0.07, 0.2], [6, 0.04, 0.14]];
+  function pianoNote(midi, when, level) {
+    const a = audio(), t = when || a.currentTime, f = freqOf(midi), pk = (level || 0.28) * 0.8;
+    const long = Math.sqrt(262 / f), out = a.createGain();
+    out.gain.setValueAtTime(1, t); out.gain.setTargetAtTime(0, t + 2, 0.12); out.connect(master);
+    PARTIALS.forEach(([n, amp, tau]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = f * n * Math.sqrt(1 + 0.0004 * n * n);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk * amp, t + 0.004);
+      g.gain.setTargetAtTime(0, t + 0.004, tau * long);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 2.8);
+    });
+  }
+  const keyAt = (m) => keyboard.querySelector('.pkey[data-midi="' + m + '"]');
+  const clearKeys = (...cls) => keyboard.querySelectorAll('.pkey').forEach((k) => k.classList.remove(...cls));
+  function revealKey(m, always) {                          // swipe the keyboard so this key is in view
+    const k = keyAt(m); if (!k) return;
+    const x = k.offsetLeft, w = pianoWrap.clientWidth, s = pianoWrap.scrollLeft;
+    if (always || x < s + 20 || x + k.offsetWidth > s + w - 20) pianoWrap.scrollLeft = x - w / 2 + k.offsetWidth / 2;
+  }
+  function flashKeys(list, ms) {
+    list.forEach((m) => { const k = keyAt(m); if (!k) return; k.classList.add('lit'); setTimeout(() => k.classList.remove('lit'), ms); });
+  }
+  function playChord(level) {
+    const c = pChords.find((x) => x.name === pChord); if (!c) return;
+    const t = audio().currentTime + 0.02;
+    c.keys.forEach((m, i) => pianoNote(m, t + i * 0.012, level));
+    revealKey(c.keys[0]); flashKeys(c.keys, 700);
+  }
+
+  function stopPiano(msg) {
+    if (!pRun) return;
+    clearTimeout(pRun.timer); pRun = null;
+    clearKeys('lit', 'target', 'done');
+    [['pListenBtn', '▶ Show me'], ['pCheckBtn', '🎹 Check my playing'], ['pLoopBtn', '🔁 Loop chord as backing']].forEach(([id, label]) => {
+      $(id).textContent = label; $(id).classList.remove('btn-active');
+    });
+    if (msg) pStatus.textContent = msg;
+    setActive('piano', false);
+  }
+  function beginPiano(kind, btn) {
+    stopScale(); stopWorkout(); stopRaag(); stopGuitar(); stopPiano();
+    pRun = { mode: kind, timer: 0 }; btn.textContent = 'Stop'; btn.classList.add('btn-active'); setActive('piano', true);
+    return pRun;
+  }
+
+  function renderPiano() {
+    stopPiano();
+    const set = raagSet();
+    $('pRaagTabs').innerHTML = RAAGS.map((x) => '<button class="raag-tab' + (x === raag ? ' active' : '') + '" data-raag="' + x.id + '">' + x.name + '</button>').join('');
+    $('pHome').innerHTML = '<b>' + nameOf(sa) + ' is your Sa</b> (the green key). Bright keys belong to Raag ' + raag.name + '; the dim ones are not used.';
+    // keyboard: a little below Sa up past the upper Sa, wide enough for every phrase and chord here
+    let lo = sa - 7, hi = sa + 15, x = 0, h = '';
+    while (isBlack(lo)) lo--;
+    while (isBlack(hi)) hi++;
+    for (let m = lo; m <= hi; m++) {
+      const b = isBlack(m), q = rel(m);
+      h += '<button class="pkey' + (b ? ' black' : '') + (set.has(q) ? ' in' : '') + (q === 0 ? ' sa' : '') + '" data-midi="' + m +
+        '" style="left:' + (b ? x - 16 : x) + 'px" aria-label="' + swaraLong(m) + ', ' + nameOf(m) + '">' + swaraShort(m) + '<small>' + nameOf(m) + '</small></button>';
+      if (!b) x += 44;
+    }
+    keyboard.style.width = x + 'px'; keyboard.innerHTML = h;
+    // phrase picker + note names
+    $('pPhraseSeg').innerHTML = gPhrases().map((p, i) => '<button class="raag-tab' + (i === pPhraseIdx ? ' active' : '') + '" data-pp="' + i + '">' + p[0] + '</button>').join('');
+    const pad = (s) => (s + '       ').slice(0, 7), notes = gPhrases()[pPhraseIdx][1];
+    $('pNotes').textContent = notes.map((o) => (o == null ? '| ' : pad(swaraShort(sa + o)))).join('') + '\n' +
+      notes.map((o) => (o == null ? '| ' : pad(nameOf(sa + o)))).join('');
+    // chords: everything that fits the raag, then plain chords on its notes that clash
+    const fits = [], rest = [];
+    for (let root = 0; root < 12; root++) {
+      QUALS.forEach((q) => {
+        const tones = q[1].map((i) => (root + i) % 12), clash = tones.filter((t) => !set.has(t));
+        if (clash.length && !(PLAIN.includes(q) && set.has(root))) return;
+        const base = sa + (root >= 5 ? root - 12 : root);
+        (clash.length ? rest : fits).push({ name: NAMES[(sa + root) % 12] + q[0], root, tones, clash, keys: q[1].map((i) => base + i) });
+      });
+    }
+    pChords = fits.concat(rest);
+    if (!fits.some((c) => c.name === pChord)) pChord = pChords[0].name;
+    pChordGrid.innerHTML = pChords.map((c) =>
+      '<button class="chord ' + (c.clash.length ? 'off' : 'fit') + (c.name === pChord ? ' sel' : '') + '" data-chord="' + c.name + '"><b>' + c.name +
+      '</b><small>' + c.tones.map((t) => SWARA[t]).join(' ') + '</small><small>' +
+      (c.clash.length ? 'clashes: ' + c.clash.map((t) => SWARA[t]).join(', ') : c.root === 0 ? 'home chord (on Sa)' : 'fits · built on ' + SWARA[c.root]) + '</small></button>').join('');
+    $('pChordNote').innerHTML = '<b>' + fits.length + ' simple chords fit Raag ' + raag.name + '</b> (every note in the chord belongs to the raag). ' +
+      'The dashed ones contain a note the raag does not use. Raags are about melody, so treat chords as gentle colour under your voice, not rules.';
+    pStatus.textContent = 'Tap a key to hear it, or press Show me to see the phrase played.';
+    revealKey(sa, true);
+  }
+  $('pPhraseSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-pp]'); if (!b) return; pPhraseIdx = +b.dataset.pp; renderPiano(); });
+  keyboard.addEventListener('click', (e) => {
+    const k = e.target.closest('.pkey'); if (!k) return;
+    const m = +k.dataset.midi; pianoNote(m); flashKeys([m], 350);
+    if (!pRun) pStatus.textContent = swaraLong(m) + ' · ' + nameOf(m) + (raagSet().has(rel(m)) ? '' : ' · not used in Raag ' + raag.name);
+  });
+  pChordGrid.addEventListener('click', (e) => {
+    const b = e.target.closest('.chord'); if (!b) return;
+    pChord = b.dataset.chord; pChordGrid.querySelectorAll('.chord').forEach((x) => x.classList.toggle('sel', x === b));
+    playChord(0.17);
+  });
+  $('pLoopBtn').addEventListener('click', () => {
+    audio();
+    if (pRun) { stopPiano('Stopped.'); return; }
+    const run = beginPiano('loop', $('pLoopBtn'));
+    const tick = () => { if (pRun !== run) return; playChord(0.11); run.timer = setTimeout(tick, 2600); };
+    pStatus.textContent = 'Looping ' + pChord + ' softly. Sing the raag over it; tap another chord to change.';
+    tick();
+  });
+  $('pListenBtn').addEventListener('click', () => {
+    audio();
+    if (pRun) { stopPiano('Stopped.'); return; }
+    const run = beginPiano('listen', $('pListenBtn')), notes = gPhrases()[pPhraseIdx][1]; let k = 0;
+    const step = () => {
+      if (pRun !== run) return;
+      clearKeys('lit');
+      if (k >= notes.length) { stopPiano('Your turn: press Check my playing and play it on the piano.'); return; }
+      const off = notes[k++];
+      if (off == null) { run.timer = setTimeout(step, 450); return; }
+      const m = sa + off; pianoNote(m); revealKey(m); keyAt(m).classList.add('lit');
+      pStatus.textContent = '♪ ' + sayNote(off);
+      run.timer = setTimeout(step, 800);
+    };
+    step();
+  });
+  $('pCheckBtn').addEventListener('click', async () => {
+    audio();
+    if (pRun) { stopPiano('Stopped.'); return; }
+    const run = beginPiano('check', $('pCheckBtn'));
+    pStatus.textContent = 'Opening the microphone…';
+    if (!mic) await startMic();
+    if (pRun !== run) return;
+    if (!mic) { stopPiano('The mic is needed to check your playing.'); return; }
+    run.notes = gPhrases()[pPhraseIdx][1].filter((o) => o != null); run.pos = 0; run.good = 0; run.quietUntil = 0;
+    pTarget(run);
+  });
+  function pTarget(run) {
+    clearKeys('target');
+    const off = run.notes[run.pos], k = keyAt(sa + off);
+    revealKey(sa + off); k.classList.add('target');
+    pStatus.textContent = 'Play ' + sayNote(off) + ' (' + (run.pos + 1) + ' of ' + run.notes.length + ')';
+  }
+  // Called from the mic loop. Any octave counts, as on the guitar page.
+  function pianoHear(quick) {
+    const run = pRun;
+    if (!run || run.mode !== 'check' || !run.notes || performance.now() < run.quietUntil) return;
+    const off = run.notes[run.pos];
+    if (Math.abs(pcDiff(quick, off)) <= 0.5) run.good++; else run.good = Math.max(0, run.good - 1);
+    if (run.good < 3) return;
+    const k = keyAt(sa + off);
+    k.classList.remove('target'); k.classList.add('done'); setTimeout(() => k.classList.remove('done'), 600);
+    run.pos++; run.good = 0; run.quietUntil = performance.now() + (run.notes[run.pos] === off ? 450 : 150);
+    if (run.pos >= run.notes.length) stopPiano('✓ Whole phrase played right. Now sing it while you play it.');
+    else pTarget(run);
+  }
+
+  /* ---------- Singer mode ---------- */
+  function setMode(id, save) {
+    if (!MODES[id]) id = 'arijit';
+    stopScale(); stopWorkout(); stopRaag(); stopGuitar(); stopPiano(); releaseAllHeld();
+    mode = MODES[id];
+    if (save) { try { localStorage.setItem(MODE_KEY, id); } catch (e) {} }
+    document.querySelectorAll('[data-mode]').forEach((b) => {
+      const on = b.dataset.mode === id; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+    });
+    ZONES.forEach((z) => { z.lo = z.lo0 + mode.shift; z.hi = z.hi0 + mode.shift; });
+    const k = Math.pow(2, mode.shift / 12); FMIN = 65 * k; FMAX = 600 * k;
+    document.querySelectorAll('[data-range]').forEach((s) => { s.textContent = s.dataset.range.replace(/\d+/g, (m) => nameOf(+m + mode.shift)); });
+    document.querySelectorAll('.sa-btn').forEach((b, i) => { b.dataset.midi = SA_CHOICES[i] + mode.shift; b.textContent = nameOf(+b.dataset.midi); });
+    const piano = mode.instrument === 'piano', tab = $('instTab');
+    tab.dataset.go = mode.instrument;
+    tab.innerHTML = piano ? '<span class="ico">🎹</span>Piano' : '<span class="ico">🎸</span>Guitar';
+    $('notesIco').textContent = piano ? '🎼' : '🎹';
+    raag = RAAGS.find((x) => x.id === load('raag')) || RAAGS[0]; phraseIdx = 2;
+    const s = parseInt(load('sa'), 10) - mode.shift;
+    setSa((SA_CHOICES.includes(s) ? s : 48) + mode.shift, false);
+    if (page === 'guitar' || page === 'piano') { history.replaceState(null, '', '#' + mode.instrument); showPage(mode.instrument); }
+  }
+  $('modeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]'); if (b && MODES[b.dataset.mode] !== mode) setMode(b.dataset.mode, true);
+  });
 
   /* ---------- Home Note picker ---------- */
   function setSa(m, save) {
@@ -1486,7 +2071,7 @@
     document.querySelectorAll('.sa-btn').forEach((b) => {
       const on = +b.dataset.midi === sa; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
     });
-    if (save) { try { localStorage.setItem(SA_KEY, String(sa)); } catch (e) {} }
+    if (save) store('sa', String(sa));
     stopScale('Home Note set to ' + nameOf(sa) + '. Press Auto-Play Scale to sing along.'); stopWorkout();
     renderMap(); renderStrip(); renderRaag();
     workout = buildWorkout(workoutId); cueEl.textContent = workout.ready;
@@ -1502,15 +2087,18 @@
   }
 
   /* ---------- Pages ---------- */
-  const PAGES = ['hum', 'raags', 'notes', 'workout', 'mic', 'words'];
+  const PAGES = ['hum', 'raags', 'guitar', 'piano', 'notes', 'workout', 'mic', 'words'];
   let page = null;
   function showPage(id) {
     if (!PAGES.includes(id)) id = 'hum';
+    if (id === 'guitar' || id === 'piano') id = mode.instrument;   // one instrument page per singer
     if (id === page) return;
     // The hum and the mic carry on across pages; guided playback belongs to its own page.
     if (page === 'hum') stopScale();
     if (page === 'workout') stopWorkout();
     if (page === 'raags') stopRaag();
+    if (page === 'guitar') stopGuitar();
+    if (page === 'piano') stopPiano();
     releaseAllHeld();
     page = id;
     document.querySelectorAll('.card[data-page]').forEach((c) => c.classList.toggle('page-on', c.dataset.page === id));
@@ -1520,6 +2108,7 @@
     });
     window.scrollTo(0, 0);
     if (id === 'workout') { sizeCanvas(); needFrame(); }
+    if (id === 'piano') revealKey(sa, true);
   }
   $('tabbar').addEventListener('click', (e) => {
     const t = e.target.closest('.tab'); if (!t) return;
@@ -1528,7 +2117,9 @@
   window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 
   /* ---------- Boot ---------- */
-  setSa(sa, false);
+  let startMode = null;
+  try { startMode = localStorage.getItem(MODE_KEY); } catch (e) {}
+  setMode(startMode, false);
   $('scaleStatus').textContent = 'Tip: start the Background Hum first so your ears lock onto your Home Note (Sa).';
   showPage(location.hash.slice(1));
 })();
